@@ -29,7 +29,7 @@ sun.position.set(14, 26, 16); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 });
 sun.shadow.bias = -0.0004;
-scene.add(sun);
+scene.add(sun, sun.target);
 const lamp = new THREE.PointLight(0xffc36b, 0, 40, 1.2); lamp.position.set(-3, 5, 10); scene.add(lamp);
 const lamp2 = new THREE.PointLight(0xffc36b, 0, 40, 1.2); lamp2.position.set(0, 5, -11); scene.add(lamp2);
 
@@ -81,11 +81,28 @@ function addBubble(obj, y = 2.7) {
 // ------------------------------------------------------------ the world
 const BEIGE = 0xdccfb2, GRAY = 0x9da1a3, WOOD = 0xb07a4a, DARKWOOD = 0x7a5233;
 // ground + street
-box(80, .2, 80, 0xa9bf7c, 0, -.1, 0).castShadow = false;
-box(80, .06, 2, 0xd8d2c4, 0, .03, 14.2);                 // sidewalk
-box(80, .06, 8, 0x55585c, 0, .02, 19.3);                 // street
-for (let x = -36; x < 40; x += 6) box(2.4, .02, .2, 0xf3e9a0, x, .07, 19.3);
+box(240, .2, 140, 0xa9bf7c, -40, -.1, 0).castShadow = false;
+box(60, .06, 2, 0xd8d2c4, 0, .03, 14.2);                 // sidewalk
+box(60, .06, 8, 0x55585c, 0, .02, 19.3);                 // street
+for (let x = -27; x < 30; x += 6) box(2.4, .02, .2, 0xf3e9a0, x, .07, 19.3);
+// the beach (west, like the real one)
+box(40, .1, 140, 0xecd9a5, -49, .0, 0).castShadow = false;
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), new THREE.MeshLambertMaterial({ color: 0x2fa3b8, transparent: true, opacity: .88 }));
+sea.rotation.x = -Math.PI / 2; sea.position.set(-111, .09, 0); scene.add(sea);
+box(1.2, .03, 140, 0xf7fbfb, -41.4, .1, 0).castShadow = false;                 // shore foam
+const waves = [0, 1, 2].map(i => { const w = box(1.8, .9, 27, 0x8fdbe6, -50 - i * 13, .25, 9.5, scene); box(.7, .25, 27, 0xffffff, .5, .45, 0, w); w.castShadow = false; return w; });
+// pier, lifeguard tower, umbrellas, board rack
+box(46, .25, 3, WOOD, -58, 2.2, -7); for (let x = -80; x <= -36; x += 4) for (const z of [-8.2, -5.8]) box(.3, 2.3, .3, DARKWOOD, x, 1.1, z);
+box(2.2, 1.6, 2.2, 0x8fd0e8, -37, 2.6, 4); box(2.8, .15, 2.8, 0xf5f0e6, -37, 3.5, 4); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(.15, 1.8, .15, 0xf5f0e6, -37 + dx, .9, 4 + dz);
+for (const [x, z, c] of [[-36, 11, 0xff7a59], [-38.5, 19.5, 0xffc93c], [-35, -1, 0x5fb3a8]]) { box(.08, 1.9, .08, 0xffffff, x, .95, z);
+  const u = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), mat(c)); u.position.set(x, 2, z); u.castShadow = true; scene.add(u); box(1.8, .04, .9, c, x + .4, .08, z + 1.1); }
+box(2.6, .1, .1, DARKWOOD, -33, 1.1, 16.3); box(.1, 1.1, .1, DARKWOOD, -34.2, .55, 16.3); box(.1, 1.1, .1, DARKWOOD, -31.8, .55, 16.3);
+[0xff7a59, 0xffc93c, 0x5fb3a8, 0x9b72cf, 0xff5fa2].forEach((c, i) => { const b = box(.45, 2.1, .08, c, -34 + i * .5, 1.05, 16.5); b.rotation.x = .18; });
+// neighbors
+function house(x, z, w, d, c) { box(w, 3.2, d, c, x, 1.6, z); const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .78, 2.2, 4), mat(0x6d7377)); r.rotation.y = Math.PI / 4; r.position.set(x, 4.3, z); r.castShadow = true; scene.add(r); box(1, 1.8, .1, DARKWOOD, x, .9, z + d / 2 + .03); }
+house(-20.5, 5, 10, 9, 0xf2c9a0); house(-20.5, -9, 10, 9, 0xa8cfd6); house(21, 5, 10, 9, 0xe8dca0); house(21, -9, 10, 9, 0xd9a9a0);
 box(2, .05, 5, 0xcfc4a8, -3, .03, 10.6);                 // front path
+solid(0, -28, -40, -13.1, 12.9); solid(0, 13.1, -40, 40, 12.9);
 box(22, .05, 9, 0xd9c9a3, 0, .03, -11.2);                // garden gravel
 box(2.6, .05, 24, 0xd9c9a3, -10.5, .03, -1);             // side path
 // house floors
@@ -111,9 +128,9 @@ wall(0, 7, 0, 7, 1.5);                                  // under-stair closure
 // upper floor walls
 wall(1, -8, 6, 8, 6, { c: GRAY }); wall(1, -8, -6, 8, -6, { c: GRAY });
 wall(1, -8, -6, -8, 6, { c: GRAY }); wall(1, 8, -6, 8, 6, { c: GRAY });
-wall(1, -8, 1.5, 8, 1.5, { gaps: [[-3.7, -2.3]] });
-wall(1, -8, -2, 8, -2, { gaps: STUDIO_DOORS });
-for (const x of [-4, 0, 4]) wall(1, x, -6, x, -2);
+wall(1, -8, 1.5, 8, 1.5, { gaps: [[-3.7, -2.3], [.5, 1.7]] });
+wall(1, -8, -2, 8, -2, { gaps: [[-4.6, -3.4], [3.4, 4.6]] });
+wall(1, 0, -6, 0, -2); wall(1, 0, 1.5, 0, 6);
 wall(1, 2, 0, 7, 0, { h: 1, c: DARKWOOD }); wall(1, 2, 0, 2, 1.5, { h: 1, c: DARKWOOD });
 // stairs
 for (let i = 0; i < 10; i++) box(.5, (i + 1) * .3, 1.3, WOOD, 2.25 + i * .5, (i + 1) * .15, .75);
@@ -167,13 +184,27 @@ function palm(x, z, h = 6) {
     l.position.set(x + Math.sin(a) * 1.1, h - .15, z + Math.cos(a) * 1.1); l.rotation.set(.45, a, 0, 'YXZ');
   }
 }
-palm(-11.5, 11, 7); palm(11.5, 11, 6); palm(11.5, -14, 7.5); palm(-16, 15.2, 8); palm(17, 15.2, 7);
-// van on the street
-{ const v = new THREE.Group(); v.position.set(8, 0, 17.2); scene.add(v);
-  box(4.2, 1.2, 1.9, 0xf0e2c0, 0, 1, 0, v); box(4.2, .7, 1.9, 0x5fb3a8, 0, .55, 0, v); box(1, .6, 1.7, 0xbfe0ee, 1.4, 1.35, 0, v);
-  for (const x of [-1.3, 1.3]) for (const z of [-.95, .95]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .2, 12), mat(0x222222)); w.rotation.x = Math.PI / 2; w.position.set(x, .36, z); v.add(w); }
-  box(1.8, .1, .5, 0xf7d354, -.3, 1.7, 0, v); // surfboard
+palm(-11.5, 11, 7); palm(11.5, 11, 6); palm(11.5, -14, 7.5); palm(-16, 12, 8); palm(17, 12, 7); palm(-30.5, 12.5, 8); palm(-30.5, 24, 7);
+// parked out front: turquoise vintage Land Rover, little white Tacoma, big white F-250
+function wheels(g, xs, r, zw) { for (const x of xs) for (const z of [-zw, zw]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .28, 12), mat(0x1c1c1c)); w.rotation.x = Math.PI / 2; w.position.set(x, r, z); w.castShadow = true; g.add(w); } }
+function pickup(x, len, cab, hood, sc, c) {
+  const g = new THREE.Group(); g.position.set(x, 0, 16.9); scene.add(g); const w = 1.85 * sc, y = .55 * sc;
+  box(len, .7 * sc, w, c, 0, y + .35 * sc, 0, g);                                   // body
+  const cx = len / 2 - hood - cab / 2; box(cab, .7 * sc, w - .1, c, cx, y + 1.05 * sc, 0, g);   // cab
+  box(cab - .3, .42 * sc, w - .06, 0x9fc4d6, cx, y + 1.08 * sc, 0, g); box(.08, .5 * sc, w - .3, 0x9fc4d6, cx + cab / 2, y + 1.05 * sc, 0, g);
+  box(len / 2 - hood - cab + len / 2 - .2, .1, w - .3, 0x3a3a3a, (-len / 2 + cx - cab / 2) / 2, y + .72 * sc, 0, g);   // bed floor
+  box(.12, .3 * sc, w - .2, 0x333333, len / 2 + .02, y + .3 * sc, 0, g); box(.12, .25 * sc, w, 0xcccccc, -len / 2 - .02, y + .1, 0, g);
+  wheels(g, [len / 2 - hood * .8, -len / 2 + 1], .4 * sc, w / 2 - .05); solid(0, x - len / 2, 16, x + len / 2, 17.8); return g;
 }
+pickup(-9, 4.5, 1.5, 1.2, 1, 0xf7f7f4);       // Tacoma
+pickup(10.2, 6.3, 2.5, 1.6, 1.3, 0xfafaf8);   // F-250
+{ const g = new THREE.Group(); g.position.set(2.6, 0, 16.9); scene.add(g); const TQ = 0x38b6ad;
+  box(3.9, .85, 1.7, TQ, 0, .95, 0, g); box(2.5, .8, 1.66, TQ, -.6, 1.75, 0, g); box(2.7, .12, 1.8, 0xf5f0e6, -.6, 2.2, 0, g);
+  box(2.2, .4, 1.68, 0x9fc4d6, -.6, 1.8, 0, g); box(.06, .55, 1.4, 0x9fc4d6, .66, 1.75, 0, g); box(.1, .5, 1.2, 0x2b2b2b, 1.96, 1, 0, g);
+  for (const z of [-.6, .6]) box(.08, .2, .2, 0xfff3b0, 1.98, 1.1, z, g);
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .22, 12), mat(0x1c1c1c)); sp.position.set(1.2, 1.5, 0); g.add(sp);
+  box(.1, .2, 1.9, 0xd0d0d0, 1.98, .55, 0, g); box(2.3, .06, 1.2, 0xb07a4a, -.6, 2.3, 0, g); box(2, .1, .5, 0xf7d354, -.6, 2.4, 0, g);
+  wheels(g, [1.2, -1.2], .42, .85); solid(0, .6, 16, 4.6, 17.8); }
 // garden: beds, shed, hammock, tables, string lights
 function bed(x, z, w, d) {
   box(w, .35, d, DARKWOOD, x, .18, z); box(w - .2, .1, d - .2, 0x5b4030, x, .36, z);
@@ -226,9 +257,31 @@ station('paper towels', '🧻', 'towels', 7.2, -1, 0, g => { box(.8, 1.8, .6, WO
 // upstairs commons
 station('paint', '🎨', 'paint', 5.5, 4.8, 1, g => { box(2.4, 1.6, .5, WOOD, 5.5, .8, 5.6, g);
   for (let i = 0; i < 6; i++) box(.25, .3, .25, pick([0xc8553d, 0x3b6fb5, 0xffc93c, 0x6f8f5f, 0xff5fa2]), 4.6 + i * .36, 1.75, 5.6, g); });
-box(3, .5, 1.1, 0x6f8f5f, -4.5, .3, 5.2, U); box(3, .9, .3, 0x6f8f5f, -4.5, .5, 5.7, U);      // couch
-box(3.2, .1, 1.4, WOOD, 0, .8, 3.8, U); for (const x of [-1.4, 1.4]) box(.12, .8, 1.2, DARKWOOD, x, .4, 3.8, U); // cowork table
-box(.5, .03, .35, 0xcccccc, -.6, .87, 3.8, U); box(.5, .03, .35, 0xcccccc, .7, .87, 3.6, U);
+// upstairs NW: Un Mar de Colores base camp
+{ const tex = canvasTex(512, 256, (g, w, h) => { ['#ff7a59', '#ffc93c', '#6fbf73', '#2fa3b8', '#3b6fb5', '#9b72cf'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * h / 6, w, h / 6 + 1); });
+    g.fillStyle = '#fffdf6'; g.font = 'bold 54px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('UN MAR', w / 2, h / 2 - 34); g.fillText('DE COLORES', w / 2, h / 2 + 34); });
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), new THREE.MeshLambertMaterial({ map: tex })); rug.rotation.x = -Math.PI / 2; rug.position.set(-4, .02, -3.8); rug.receiveShadow = true; U.add(rug);
+  [0xff7a59, 0xffc93c, 0x6fbf73, 0x2fa3b8, 0x9b72cf, 0xff5fa2].forEach((c, i) => { const b = box(.5, 2.2, .08, c, -7.2 + i * .62, 1.1, -5.7, U); b.rotation.x = .14; });
+  box(1.8, .06, .06, DARKWOOD, -1.2, 1.5, -5.6, U); for (let i = 0; i < 4; i++) box(.34, 1, .1, i % 2 ? 0x1c2b3a : 0x24364a, -1.85 + i * .44, .98, -5.6, U);   // wetsuits
+  box(1, .5, .7, 0x2fa3b8, -7.3, .25, -2.7, U); box(.9, .12, .6, 0xffc93c, -7.3, .56, -2.7, U); }
+// upstairs NE: the small coffee roaster
+{ const drum = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 1.2, 14), mat(0xb5653a)); drum.rotation.z = Math.PI / 2; drum.position.set(6.4, 1.25, -5.1); drum.castShadow = true; U.add(drum);
+  box(1.4, .7, .9, 0x3a3a3a, 6.4, .35, -5.1, U); const hop = new THREE.Mesh(new THREE.ConeGeometry(.35, .5, 10), mat(0x8a8a8a)); hop.rotation.x = Math.PI; hop.position.set(6.4, 2.05, -5.1); U.add(hop);
+  box(.12, 1.2, .12, 0x8a8a8a, 7.3, 2.1, -5.5, U);
+  for (const [x, z] of [[1, -5.3], [1.8, -5.2], [1.3, -4.5]]) box(.7, .5, .55, 0xc9a66b, x, .25, z, U);
+  box(2, .08, .6, WOOD, 3.6, .9, -5.5, U); for (let i = 0; i < 5; i++) box(.22, .34, .16, pick([0xc8553d, 0x2f6f73, 0xe2a93b]), 2.9 + i * .36, 1.11, -5.5, U); }
+// upstairs SW: Brandon's recording studio
+const speakers = [];
+{ box(.8, .08, 2.8, WOOD, -7.4, .8, 3.8, U); box(.7, .8, .1, DARKWOOD, -7.4, .4, 2.5, U); box(.7, .8, .1, DARKWOOD, -7.4, .4, 5.1, U);
+  box(.42, .08, 1.5, 0xf2f2f2, -7.25, .88, 3.8, U); for (let i = 0; i < 7; i++) box(.24, .05, .08, 0x111111, -7.33, .93, 3.2 + i * .2, U);
+  box(.06, .6, 1, 0x1a1a2e, -7.75, 1.35, 3.8, U); box(.02, .5, .9, 0x4fd1ff, -7.71, 1.35, 3.8, U);
+  for (const z of [2.75, 4.85]) { const sp = box(.4, .6, .4, 0x1c1c1c, -7.5, 1.14, z, U); box(.03, .26, .26, 0xff7a3c, .21, 0, 0, sp); speakers.push(sp); }
+  box(2.6, .02, 2.2, 0x7b2d43, -5.6, .11, 3.8, U).castShadow = false;
+  box(.5, .5, .14, 0xd9813a, -1, .55, 5.6, U); box(.1, 1, .06, 0x4a3323, -1, 1.25, 5.6, U);            // guitar
+  box(.9, .4, .5, 0x222222, -3.6, .2, 5.5, U); for (let i = 0; i < 4; i++) box(.16, .04, .16, [0xff5fa2, 0xffc93c, 0x4fd1ff, 0x6fbf73][i], -3.9 + i * .2, .42, 5.5, U); }
+// upstairs SE: shared studio
+box(1.6, .08, .7, WOOD, 2.2, .8, 4.9, U); box(.1, .8, .6, DARKWOOD, 1.5, .4, 4.9, U); box(.1, .8, .6, DARKWOOD, 2.9, .4, 4.9, U); box(.7, .05, .4, 0x8a4b2a, 2.2, .86, 4.9, U);
+box(1.6, .02, 1.6, 0x111111, 6.6, .11, 2.9, U).castShadow = false;
 // garden stations
 station('tea herbs', '🌿', 'herbs', -5, -11.6, 0, () => {});
 station('extension cord', '🔌', 'cord', 10.2, -11.6, 0, () => {});
@@ -264,56 +317,71 @@ function makeRaccoon() { const g = new THREE.Group(); box(.5, .4, .9, 0x7d7f85, 
 // Ryder
 const ryder = makePerson({ shirt: 0xf6efe1, pants: 0x4a5d4a, hair: 0x6b4a2b, hat: 0xc8553d,
   prop: g => { const c = box(.3, .4, .04, 0xb07a4a, .42, 1.05, .22, g); box(.24, .3, .02, 0xffffff, 0, 0, .03, c); } });
+const armBoard = box(.1, .55, 2.3, 0xffc93c, -.5, 1.1, 0, ryder), rideBoard = box(.6, .08, 2.4, 0xffc93c, 0, -.04, 0, ryder);
+armBoard.visible = rideBoard.visible = false;
 ryder.userData.armLock = true; ryder.userData.armR.rotation.x = -.9;
 scene.add(ryder);
-const player = { x: -3, z: 11, floor: 0, y: 0, boost: 0 };
+const player = { x: -3, z: 11, floor: 0, y: 0, boost: 0, board: false };
+let riding = null, surfCount = 0;
 
-// artists (all fictional)
+// tenants. Brandon is real (hi Brandon); the other studio artists are fictional.
+const headphones = g => { box(.5, .07, .12, 0x111111, 0, 2.1, 0, g); box(.09, .24, .22, 0x111111, -.26, 1.76, 0, g); box(.09, .24, .22, 0x111111, .26, 1.76, 0, g); };
 const ARTISTS = [
-  { n: 'Marisol', m: 'oil painter', shirt: 0xd9603b, hair: 0x2b1a12, rent: 90, likes: ['paint', 'towels'],
+  { n: 'Marisol', m: 'oil painter', shirt: 0xd9603b, hair: 0x2b1a12, rent: 90, likes: ['paint', 'towels'], studio: 0,
     chat: ['"I\'ve been painting this one nasturtium for six weeks. It keeps changing. So do I."', '"Do you think turpentine counts as a personality?"'] },
-  { n: 'Beans', m: 'coffee roaster who knits', shirt: 0x6b4a2b, hair: 0xd9a05b, rent: 80, likes: ['yarn', 'pancake'],
-    chat: ['"I can taste colors now. Today\'s roast is a confident teal."', '"I knitted a sweater for the espresso machine. It was cold."'] },
-  { n: 'Dez', m: 'sound artist', shirt: 0x333a4d, hair: 0x111111, rent: 100, likes: ['cord', 'coffee'],
-    chat: ['"I wired nine salvaged answering machines together. They\'re talking to each other. I\'m not invited."', '"That hum? That\'s the piece. Or the fridge. Either way, I\'ll take credit."'] },
-  { n: 'Juniper', m: 'fiber artist', shirt: 0x9b72cf, hair: 0xc8553d, rent: 70, likes: ['yarn', 'herbs'],
+  { n: 'Juniper', m: 'fiber artist', shirt: 0x9b72cf, hair: 0xc8553d, rent: 70, likes: ['yarn', 'herbs'], studio: 1,
     chat: ['"I\'m crocheting a cozy for the whole house. I\'m on the porch."', '"Everything is a bookmark if you\'re brave enough."'] },
-  { n: 'Otto', m: 'block printer', shirt: 0x2f6f73, hair: 0x888888, rent: 85, likes: ['towels', 'paint'],
+  { n: 'Otto', m: 'block printer', shirt: 0x2f6f73, hair: 0x888888, rent: 85, likes: ['towels', 'paint'], studio: 2,
     chat: ['"I carved the whole print backwards. On purpose. Twice."', '"Ink under the fingernails is just a manicure with intent."'] },
-  { n: 'Kiki', m: 'ceramicist', shirt: 0xe2a93b, hair: 0x3a2a55, rent: 95, likes: ['towels', 'coffee'],
+  { n: 'Kiki', m: 'ceramicist', shirt: 0xe2a93b, hair: 0x3a2a55, rent: 95, likes: ['towels', 'coffee'], studio: 3,
     chat: ['"This mug holds exactly one emotion."', '"I named every bowl. That one\'s Greg. Greg is not for sale."'] },
-  { n: 'Hank', m: 'leather worker', shirt: 0x8a4b2a, hair: 0x5a3a22, rent: 110, likes: ['coffee', 'cord'],
+  { n: 'Beans', m: 'small-batch coffee roaster', shirt: 0x6b4a2b, hair: 0xd9a05b, rent: 80, likes: ['yarn', 'pancake'], floor: 1, x: 5, z: -4, room: 'Roastery, upstairs',
+    chat: ['"I can taste colors now. Today\'s roast is a confident teal."', '"I knitted a sweater for the roaster. It was cold. Now it\'s on fire. Unrelated."', '"Smell that? First crack. Best sound in the house. Don\'t tell Brandon."'] },
+  { n: 'Brandon', m: 'producer, totally vibing', shirt: 0x222831, hair: 0x3a2a1a, rent: 100, likes: ['cord', 'coffee'], floor: 1, x: -6.3, z: 3.8, face: -Math.PI / 2, sway: .3, room: 'Recording studio, upstairs', prop: headphones,
+    chat: ['"Is this too much reverb? Trick question. There\'s no such thing."', '"I sampled the coffee roaster. It\'s the lead now."', '"Sorry, can\'t hear you. I mean I can. I\'m just vibing."', '"This one\'s called \'Paper Towel Shortage (Ryder\'s Theme).\'"'] },
+  { n: 'Hank', m: 'leather worker', shirt: 0x8a4b2a, hair: 0x5a3a22, rent: 110, likes: ['coffee', 'cord'], floor: 1, x: 2.3, z: 3.8, room: 'Shared studio, upstairs',
     chat: ['"Made-to-measure belts. I measure the soul first, then the waist."', '"Smell that? That\'s commitment."'] },
-  { n: 'Solène', m: 'performance artist', shirt: 0x111111, hair: 0xf2f2f2, rent: 60, likes: ['herbs', 'pancake'],
+  { n: 'Solène', m: 'performance artist', shirt: 0x111111, hair: 0xf2f2f2, rent: 60, likes: ['herbs', 'pancake'], floor: 1, x: 6.6, z: 2.9, room: 'Shared studio, upstairs',
     chat: ['"Shh. I am currently being a chair."', '"My next piece is me, not paying rent, for 40 minutes. It\'s about capitalism."'] },
 ];
-ARTISTS.forEach((a, i) => {
-  a.floor = i < 4 ? 0 : 1; a.cx = [-6, -2, 2, 6][i % 4];
-  a.room = `Studio ${i + 1}, ${a.floor ? 'upstairs' : 'downstairs'}`;
-  const grp = a.floor ? U : G;
-  a.obj = makePerson({ shirt: a.shirt, hair: a.hair, pants: pick([0x3b4a6b, 0x55524a, 0x2b2622]), skin: pick([0xe8b88f, 0xc68a5e, 0x8d5a3b, 0xf2cfae]) });
-  a.obj.position.set(a.cx + .6, 0, -4.4); grp.add(a.obj); addBubble(a.obj);
-  // studio furniture
-  box(1.6, .08, .7, WOOD, a.cx - .8, .8, -5.4, grp); box(.1, .8, .6, DARKWOOD, a.cx - 1.5, .4, -5.4, grp); box(.1, .8, .6, DARKWOOD, a.cx - .1, .4, -5.4, grp);
-  box(.08, 1.5, .08, DARKWOOD, a.cx + 1.3, .75, -5.3, grp); box(.9, 1, .06, 0xffffff, a.cx + 1.3, 1.3, -5.22, grp);
-  box(.6, .6, .03, a.shirt, a.cx + 1.3, 1.3, -5.18, grp);
-  box(1.3, .02, 1.6, a.shirt, a.cx, .11, -3.6, grp).castShadow = false;   // rug
+ARTISTS.forEach(a => {
+  if (a.studio != null) {
+    a.floor = 0; const cx = [-6, -2, 2, 6][a.studio]; a.x = cx + .6; a.z = -4.4; a.room = `Studio ${a.studio + 1}, downstairs`;
+    box(1.6, .08, .7, WOOD, cx - .8, .8, -5.4); box(.1, .8, .6, DARKWOOD, cx - 1.5, .4, -5.4); box(.1, .8, .6, DARKWOOD, cx - .1, .4, -5.4);
+    box(.08, 1.5, .08, DARKWOOD, cx + 1.3, .75, -5.3); box(.9, 1, .06, 0xffffff, cx + 1.3, 1.3, -5.22); box(.6, .6, .03, a.shirt, cx + 1.3, 1.3, -5.18);
+    box(1.3, .02, 1.6, a.shirt, cx, .11, -3.6).castShadow = false;
+  }
+  a.face ??= Math.PI; a.sway ??= 1.2;
+  a.obj = makePerson({ shirt: a.shirt, hair: a.hair, pants: pick([0x3b4a6b, 0x55524a, 0x2b2622]), skin: pick([0xe8b88f, 0xc68a5e, 0x8d5a3b, 0xf2cfae]), prop: a.prop });
+  a.obj.position.set(a.x, 0, a.z); (a.floor ? U : G).add(a.obj); addBubble(a.obj);
   a.need = null; a.needT = 0; a.mood = 60; a.due = 0; a.snooze = 0; a.phase = Math.random() * 9;
-  interact.push({ pos: a.obj.position, floor: a.floor, r: 1.8, label: () => artistLabel(a), act: () => artistAct(a) });
+  interact.push({ pos: a.obj.position, get floor() { return a.floor; }, r: 1.8, label: () => artistLabel(a), act: () => artistAct(a) });
 });
+const brandon = ARTISTS.find(a => a.n === 'Brandon');
+const booth = new THREE.Group(); booth.position.set(8, 0, 11.5); booth.visible = false; scene.add(booth);
+box(2.4, .9, .8, 0x222222, 0, .45, 0, booth); box(2.4, .06, .9, 0xff5fa2, 0, .93, 0, booth);
+for (const x of [-.6, .6]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .05, 16), mat(0x111111)); d.position.set(x, 1, 0); booth.add(d); }
+for (const x of [-1.9, 1.9]) { box(.8, 1.6, .7, 0x1c1c1c, x, .8, 0, booth); box(.5, .5, .04, 0xff7a3c, x, 1.1, .36, booth); }
 
-// Mango the house dog
-const dog = new THREE.Group();
-box(.4, .4, .9, 0xe0a04a, 0, .5, 0, dog); box(.36, .36, .36, 0xe0a04a, 0, .72, .55, dog); box(.14, .12, .2, 0x333333, 0, .66, .78, dog);
-const tail = box(.1, .1, .4, 0xe0a04a, 0, .7, -.6, dog);
-for (const [x, z] of [[-.13, .3], [.13, .3], [-.13, -.3], [.13, -.3]]) box(.1, .3, .1, 0xc98a3a, x, .15, z, dog);
+// dogs
+function makeDog(c, c2) {
+  const g = new THREE.Group(), u = g.userData;
+  box(.42, .42, .95, c, 0, .52, 0, g); box(.38, .38, .38, c, 0, .78, .58, g); box(.2, .16, .22, c2, 0, .7, .84, g); box(.1, .08, .06, 0x222222, 0, .76, .96, g);
+  box(.1, .26, .16, c2, -.22, .78, .5, g); box(.1, .26, .16, c2, .22, .78, .5, g);
+  u.tail = box(.14, .14, .5, c2, 0, .72, -.68, g);
+  const leg = (x, z) => { const m = box(.11, .32, .11, c2, x, .16, z, g); return m; };
+  u.legL = leg(-.14, .32); u.legR = leg(.14, .32); leg(-.14, -.32); leg(.14, -.32); u.armL = u.armR = new THREE.Object3D();
+  return g;
+}
+// Charlie the golden retriever patrols the front yard
+const dog = makeDog(0xe6b450, 0xf2cf7e), tail = dog.userData.tail;
 scene.add(dog); addBubble(dog, 1.6);
 let dogCool = 0;
-interact.push({ pos: dog.position, floor: 0, r: 1.5, label: () => dogCool <= 0 ? 'Pet Mango 🐕' : null,
-  act: () => { dogCool = 18; addVibes(3); sfx(880, .1); toast(pick(['Mango has been pet. All beings are welcome.', 'Mango approves of your management style.', 'Mango wags. The vibes improve measurably.'])); } });
+interact.push({ pos: dog.position, floor: 0, r: 1.5, label: () => dogCool <= 0 ? 'Pet Charlie 🐕' : null,
+  act: () => { dogCool = 18; addVibes(3); sfx(880, .1); toast(pick(['Charlie has been pet. He is golden in color and in spirit.', 'Charlie approves of your management style.', 'Charlie leans on your leg with his whole weight. Vibes improve measurably.', 'Charlie brings you a single flip-flop. It is not yours.'])); } });
 
 // ------------------------------------------------------------ nav graph for NPCs (ground floor + yard)
-const N = { street: [-3, 17], streetW: [-17, 17], streetE: [17, 17], gate: [-3, 13], yard: [-3, 10.5], yardE: [5, 10.5], yardW: [-9, 10.5], porch: [-3, 7.4],
+const N = { street: [-3, 14.4], streetW: [-17, 14.4], streetE: [17, 14.4], gate: [-3, 13], yard: [-3, 10.5], yardE: [5, 10.5], yardW: [-9, 10.5], porch: [-3, 7.4],
   shop: [-3, 3.8], shopW: [-6, 4.4], shopE: [0, 4.6], cafeDoor: [1.2, 3.5], cafe: [5, 4], hall: [-3, -1], h1: [-6, -1], h2: [-2, -1], h3: [2, -1], h4: [6, -1],
   s1: [-6, -3.6], s2: [-2, -3.6], s3: [2, -3.6], s4: [6, -3.6], side: [-9.3, -1], sideM: [-10.5, -1], sideS: [-10.5, 10.5], sideN: [-10.5, -8],
   gardenW: [-5, -10.2], gardenE: [5, -10.2], gardenN: [0, -12.6] };
@@ -344,6 +412,27 @@ class Walker {
   }
 }
 let guests = [], troubles = [];
+// the regulars: Mario (Un Mar de Colores), Guigo (always filming), Truffles (Will's dog)
+const regulars = []; const ROAM = [...PUBLIC, 'hall', 'h3', 'sideM'];
+function regular(obj, node, speed, inter) { const w = new Walker(obj, node, speed); w.wait = rand(1, 5); regulars.push(w); interact.push({ pos: obj.position, floor: 0, r: 1.8, ...inter }); return w; }
+let umdcDue = 0, filmCool = 0, truffCool = 0;
+const mario = regular(makePerson({ shirt: 0x1f9ed1, pants: 0xf2a65a, hair: 0x15100c, skin: 0xc68a5e,
+  prop: g => { const b = box(.1, .5, 2.3, 0xff7a59, .52, 1.05, 0, g); box(.11, .12, 2.3, 0xffc93c, 0, 0, 0, b); } }), 'gardenW', 2.2, {
+  label: () => umdcDue > 0 ? `Collect Un Mar de Colores studio money from Mario ($${umdcDue})` : 'Chat with Mario',
+  act: () => { if (umdcDue > 0) { const d = umdcDue; umdcDue = 0; addCash(d); stats.rent++; return ok('Mario · Un Mar de Colores', `"Un Mar's studio money, right on time, like the tide. $${d}. Now come surf with us."`); }
+    ok('Mario · Un Mar de Colores', pick(['"We\'re taking the kids out Saturday. Their first waves! You should paddle out. Bring the clipboard, it probably floats."', '"The ocean is for everybody. That\'s the whole thing. That\'s the mission."', '"Boards are on the rack at the beach. Borrow one. You look like a man who needs a wave."', '"One of the kids stood up on her first wave today. Whole beach lost it. Best day."', '"Un mar de colores. An ocean of colors. Also there\'s sand in the upstairs hallway, that\'s us, sorry."'])); } });
+const guigo = regular(makePerson({ shirt: 0x2b2b2b, pants: 0x3a3a3a, hair: 0x15100c, skin: 0xd9a678,
+  prop: g => { box(.5, .75, .14, 0x15100c, 0, 1.6, -.24, g); box(.14, .5, .3, 0x15100c, -.26, 1.6, -.08, g); box(.14, .5, .3, 0x15100c, .26, 1.6, -.08, g);
+    box(.3, .24, .34, 0x1c1c1c, .28, 1.62, .42, g); box(.16, .16, .14, 0x4fd1ff, .28, 1.62, .64, g); g.userData.armLock = true; } }), 'yardE', 2.4, {
+  label: () => filmCool <= 0 ? 'Let Guigo film you 🎥' : 'Chat with Guigo',
+  act: () => { if (filmCool <= 0) { filmCool = 25; addVibes(2); }
+    ok('Guigo · filming everything', pick(['"Hold on. Walk in again, but like you DON\'T know I\'m filming."', '"That was perfect. I wasn\'t recording. One more."', '"I\'m making a documentary about the paper towel shortage. It\'s a trilogy."', '"Don\'t look at the camera. Okay now look at the camera. Now look at Charlie. Beautiful."', '"I\'ve got four hours of Truffles sleeping. It\'s my best work."', '"The light in this house is unreal. Do not move that chair. Ever."'])); } });
+guigo.obj.userData.armR.rotation.x = -1.45;
+const truffles = regular(makeDog(0x6b4226, 0x4e2f1a), 'shop', 2.6, {
+  label: () => truffCool <= 0 ? 'Pet Truffles 🐕 (Will\'s dog)' : null,
+  act: () => { truffCool = 18; addVibes(3); sfx(820, .1); toast(pick(['Truffles is Will\'s dog, but emotionally, everyone\'s.', 'Truffles accepts the pets and resumes patrol.', 'Truffles sniffs the clipboard. It passes inspection.', 'Truffles has located a crumb. Truffles is thriving.'])); } });
+addBubble(truffles.obj, 1.6);
+
 
 // ------------------------------------------------------------ content
 const EXCUSES = [
@@ -386,7 +475,16 @@ const EVENTS = [
   { n: 'Art Brunch & Market', prep: [['Flip the first pancakes', 4.2, 3.2], ['Set up vendor tables', 5, 10.5], ['Put out the welcome chalkboard', -4.6, 12]] },
   { n: 'Figure Drawing Night', prep: [['Set up easels in the shop', -1, 3.6], ['Wake the model (napping in the hammock)', 7.1, -9], ['Dim the lights just right', -6.5, 2.6 + .9]] },
   { n: 'Vinyl Chess Club', prep: [['Drop the needle on the record', .9, 4.8], ['Set the chess tables', -2, -8.6], ['Find the missing bishop', -9.5, -11.4]] },
-  { n: 'Holiday Night Market', prep: [['Plug in the string lights', -11, 11.6], ['Build the DJ booth', 8, 10.5], ['Hang the disco ball in the shop', -3, 4.6]] },
+  { n: 'Holiday Night Market', prep: [['Plug in the string lights', -11, 11.6], ['Build the vendor stalls', 8, 10.5], ['Find Cafe Noche', -3, 4.6]] },
+];
+const PARTY = { n: 'THE BIG PARTY', prep: [['Plug in every string light you own', -11, 11.6], ['Build the DJ booth', 8, 11.6], ['Hang the disco ball in the shop', -3, 4.6]] };
+const PARTY_TASKS = [
+  [{ l: 'Ask Brandon to DJ the big party', x: -5.1, z: 3.8, f: 1, dj: true, d: '"Say less." He was already making the setlist.' },
+   { l: 'Hang the party banner on the porch', x: 3, z: 7.4, f: 0, d: 'It says "DEAR TOMORROW, PARTY TODAY." Slightly crooked. Perfect.' }],
+  [{ l: 'Load the ice chest from the Land Rover', x: 2.6, z: 14.6, f: 0, d: 'The Land Rover made a noise. It always makes a noise.' },
+   { l: 'Borrow folding tables from the Un Mar room', x: -4, z: -3.2, f: 1, d: 'Slightly sandy. Structurally sound.' }],
+  [{ l: 'Grab the taco order from the Tacoma', x: -9, z: 14.6, f: 0, d: '200 tacos. You counted 199. Nobody saw anything.' },
+   { l: 'Pick flowers for the party tables', x: 1.5, z: -13.1, f: 0, d: 'The garden forgives you.' }],
 ];
 
 // ------------------------------------------------------------ game state
@@ -394,6 +492,7 @@ let state = 'menu', day = 1, clock = 0, vibes = 70, cashToday = 0, bank = 0, ove
 const inv = []; let needTimer = 6, troubleTimer = 20, guestTimer = 3, tipTimer = 0, saleTimer = 12, uiTimer = 0;
 let event = EVENTS[0], prepSpots = [], prepShown = false, eventOn = false, eventHit = false, eventOver = false;
 let stats = {}; const paintings = [];
+let isParty = false, partyDone = 0, partyLeft = [], partySpots = [], djBooked = false, partyScore = 0;
 const DAY_LEN = 240, PREP_AT = 85, EVENT_AT = 160, EVENT_END = 230;
 
 function addVibes(v) { vibes = clamp(vibes + v, 0, 100); }
@@ -480,32 +579,47 @@ function spawnTrouble() {
 }
 function removeWalker(w, list) { scene.remove(w.obj); list.splice(list.indexOf(w), 1); if (w.inter) interact.splice(interact.indexOf(w.inter), 1); }
 
-// event prep
+// event prep + party errands
+function makeSpot(label, x, z, f, color, emoji, onDone) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.55, .07, 8, 24), new THREE.MeshBasicMaterial({ color }));
+  ring.rotation.x = Math.PI / 2; ring.position.set(x, .15, z); (f ? U : G).add(ring); addBubble(ring, 1.4); ring.userData.setBubble(emoji);
+  ring.userData.bubble.position.set(0, 0, -1.4);   // ring is rotated, so "up" is -z locally
+  const spot = { label, ring, done: false };
+  spot.inter = { pos: ring.position, floor: f, r: 1.6, label: () => label, act: () => { spot.done = true; removeSpot(spot); sfx(700, .1); onDone(spot); } };
+  interact.push(spot.inter); return spot;
+}
+function removeSpot(s) { if (s.ring.parent) s.ring.parent.remove(s.ring); const i = interact.indexOf(s.inter); if (i >= 0) interact.splice(i, 1); }
 function showPrep() {
   prepShown = true; toast(`⏰ ${event.n} starts at 5 PM. Time to set up!`); sfx(440, .2);
-  event.prep.forEach(([label, x, z]) => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.55, .07, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffc93c }));
-    ring.rotation.x = Math.PI / 2; ring.position.set(x, .15, z); scene.add(ring); addBubble(ring, 1.4); ring.userData.bubble.rotation; ring.userData.setBubble('✨');
-    const spot = { label, ring, done: false };
-    spot.inter = { pos: ring.position, floor: 0, r: 1.6, label: () => label, act: () => {
-      spot.done = true; scene.remove(ring); interact.splice(interact.indexOf(spot.inter), 1); sfx(700, .1); addVibes(2);
-      const left = prepSpots.filter(s => !s.done).length; toast(left ? `Done! ${left} more to set up.` : `${event.n} is READY. You're a professional.`); } };
-    interact.push(spot.inter); prepSpots.push(spot);
-  });
+  prepSpots = event.prep.map(([label, x, z]) => makeSpot(label, x, z, 0, 0xffc93c, '✨', () => { addVibes(2);
+    const left = prepSpots.filter(s => !s.done).length; toast(left ? `Done! ${left} more to set up.` : `${event.n} is READY. You're a professional.`); }));
 }
-function clearPrep() { prepSpots.forEach(s => { if (!s.done) { scene.remove(s.ring); interact.splice(interact.indexOf(s.inter), 1); } }); prepSpots = []; }
+function clearPrep() { prepSpots.forEach(removeSpot); prepSpots = []; }
+function showPartyTasks() {
+  partySpots.forEach(removeSpot);
+  partySpots = partyLeft.map(t => makeSpot(t.l, t.x, t.z, t.f, 0xff5fa2, '🎉', () => {
+    partyLeft.splice(partyLeft.indexOf(t), 1); partyDone++; if (t.dj) djBooked = true; addVibes(3); toast(`🎉 Party prep ${partyDone}/6. ${t.d}`); }));
+}
 
 // days
 function startDay() {
-  clock = 0; cashToday = 0; overhead = Math.min(350 + (day - 1) * 60, 800); event = EVENTS[(day - 1) % EVENTS.length];
-  stats = { cash: 0, needs: 0, missed: 0, trouble: 0, rent: 0, sold: 0 };
+  clock = 0; cashToday = 0; overhead = Math.min(350 + (day - 1) * 60, 800);
+  isParty = day % 4 === 0; event = isParty ? PARTY : EVENTS[(day - 1 - Math.floor(day / 4)) % EVENTS.length];
+  if (day % 4 === 1) { partyDone = 0; partyLeft = []; djBooked = false; }
+  if (!isParty) partyLeft.push(...PARTY_TASKS[day % 4 - 1]); else partyLeft = [];
+  showPartyTasks(); umdcDue += 120; surfCount = 0; riding = null; player.board = false;
+  booth.visible = false;
+  if (brandon.dj) { brandon.dj = false; brandon.floor = 1; U.add(brandon.obj); brandon.obj.position.set(brandon.x, 0, brandon.z); }
+  stats = { cash: 0, needs: 0, missed: 0, trouble: 0, rent: 0, sold: 0, waves: 0 };
   needTimer = 6; troubleTimer = day === 1 ? 26 : 14; guestTimer = 3; prepShown = eventOn = eventHit = eventOver = false; clearPrep();
   [...guests].forEach(g => removeWalker(g, guests)); [...troubles].forEach(t => removeWalker(t, troubles));
   ARTISTS.forEach(a => { a.due += a.rent; a.need = null; a.snooze = 0; a.mood = clamp(a.mood, 45, 80); a.obj.userData.setBubble(null); });
   inv.length = 0; drawInv(); Object.assign(player, { x: -3, z: 11, floor: 0, y: 0, boost: 0 });
   state = 'play'; $('hud').style.display = 'block';
-  toast(`Day ${day}. Tonight: ${event.n}. Bills due: $${overhead}.`);
-  if (day === 1) setTimeout(() => toast('Tip: artists pay their studio money happily right after you help them.'), 5000);
+  toast(isParty ? `Day ${day}. TONIGHT IS THE BIG PARTY. Bills due: $${overhead}.` : `Day ${day}. Tonight: ${event.n}. Bills due: $${overhead}.`);
+  if (day === 1) { setTimeout(() => toast('Tip: artists pay their studio money happily right after you help them.'), 5000);
+    setTimeout(() => toast('🎉 The Big Party is in 3 days. Pink rings are party prep.'), 10000);
+    setTimeout(() => toast('🏄 The beach is west down the street. Surfing restores vibes, but the house still needs you.'), 15000); }
 }
 function endDay() {
   state = 'summary'; const paid = cashToday >= overhead;
@@ -516,15 +630,15 @@ function endDay() {
   $('sumbody').innerHTML = `<ul>
     <li>Collected today: <b>$${cashToday}</b> of $${overhead} bills ${paid ? '✅ (+10 vibes)' : '❌ (−25 vibes)'}</li>
     <li>Artists helped: <b>${stats.needs}</b> · left hanging: <b>${stats.missed}</b></li>
-    <li>Rent collected from <b>${stats.rent}</b> of 8 artists</li>
+    <li>Studio money collected from <b>${stats.rent}</b> of ${ARTISTS.length + 1} tenants</li>
     <li>Troublemakers handled: <b>${stats.trouble}</b></li>
-    <li>Paintings sold: <b>${stats.sold}</b></li>
-    <li>${event.n}: <b>${eventHit ? 'a legendary night' : 'a little awkward, honestly'}</b></li>
+    <li>Paintings sold: <b>${stats.sold}</b> · Waves ridden: <b>${stats.waves}</b></li>
+    <li>${event.n}: <b>${isParty ? (partyScore >= 8 ? 'LEGENDARY. People will lie about having been there.' : partyScore >= 5 ? 'a great night. Somebody cried, in a good way.' : partyScore >= 2 ? 'fine! It was fine. There were tacos.' : 'mostly just you, Charlie, and one speaker.') + ` (${partyScore}/9)` : eventHit ? 'a legendary night' : 'a little awkward, honestly'}</b></li>
     <li>House bank, all time: <b>$${bank}</b> · Vibes: <b>${Math.round(vibes)}%</b></li></ul>`;
   $('nextbtn').textContent = over ? 'Try again' : `Start day ${day + 1}`;
   $('summary').style.display = 'flex'; $('hud').style.display = 'none';
   $('nextbtn').onclick = () => { $('summary').style.display = 'none';
-    if (over) { day = 1; vibes = 70; bank = 0; ARTISTS.forEach(a => { a.due = 0; a.mood = 60; }); paintings.forEach(p => G.remove(p.mesh)); paintings.length = 0; } else day++;
+    if (over) { day = 1; vibes = 70; bank = 0; umdcDue = 0; ARTISTS.forEach(a => { a.due = 0; a.mood = 60; }); paintings.forEach(p => G.remove(p.mesh)); paintings.length = 0; } else day++;
     startDay(); };
 }
 function gameOver() { endDay(); }
@@ -552,7 +666,39 @@ const joy = { x: 0, z: 0 };
   j.addEventListener('touchend', () => { joy.x = joy.z = 0; st.style.transform = ''; });
   $('actbtn').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') doInteract(); }, { passive: false });
 }
-$('startbtn').onclick = () => { $('menu').style.display = 'none'; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } startDay(); };
+$('startbtn').onclick = () => { $('menu').style.display = 'none'; try { actx = new (window.AudioContext || window.webkitAudioContext)(); startMusic(); } catch { } startDay(); };
+
+// ------------------------------------------------------------ surf + music
+const catchable = () => player.board && !riding && player.x < -42.5 ? waves.find(w => Math.abs(w.position.x + .6 - player.x) < 1.6) : null;
+interact.push({ pos: player, floor: 0, r: 1, label: () => catchable() ? 'Pop up! 🏄' : null, act: () => { riding = catchable(); sfx(523, .12); } });
+interact.push({ pos: new THREE.Vector3(-33, 0, 15.6), floor: 0, r: 2.2, label: () => player.board ? 'Put the board back' : 'Borrow a surfboard 🏄 (Un Mar says it\'s cool)',
+  act: () => { player.board = !player.board; sfx(660, .08); if (player.board) toast('Paddle out past the foam, wait for a wave, and hit E to pop up.'); } });
+let musicGain, musicStep = 0, musicVol = 0;
+function note(f, dur, type, vol, f2) {
+  const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(musicGain); o.start(t); o.stop(t + dur);
+}
+const SCALE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3], BASS = [55, 55, 65.4, 49];
+function startMusic() {
+  musicGain = actx.createGain(); musicGain.gain.value = 0; musicGain.connect(actx.destination);
+  setInterval(() => { const s = musicStep++ % 64; if (musicVol < .01) return;
+    if (s % 4 === 0) note(130, .22, 'sine', .5, 40);
+    if (s % 4 === 2) note(7000, .03, 'square', .04);
+    if (s % 8 === 4) note(190, .1, 'triangle', .2, 120);
+    if ([0, 3, 6].includes(s % 8)) note(BASS[Math.floor(s / 16)], .2, 'sawtooth', .14);
+    if (Math.random() < .55) note(pick(SCALE) * (Math.random() < .2 ? 2 : 1), .25, 'triangle', .09);
+  }, 125);
+}
+function updateMusic() {
+  if (!musicGain) return; let v = 0; const b = brandon.obj.position;
+  if (state === 'play' || state === 'dialog') {
+    if (brandon.dj) v = clamp(1.2 - Math.hypot(player.x - b.x, player.z - b.z) / 30, .15, 1);
+    else if (player.floor === 1) v = clamp(1.1 - Math.hypot(player.x - b.x, player.z - b.z) / 11, .12, 1) * .8;
+    else if (Math.abs(player.x) < 8 && Math.abs(player.z) < 6) v = .1;
+  }
+  musicVol = v; musicGain.gain.setTargetAtTime(v, actx.currentTime, .15);
+}
 
 // ------------------------------------------------------------ simulation
 function collide(p, r, list) {
@@ -572,15 +718,25 @@ function updatePlayer(dt) {
   const m = Math.hypot(mx, mz); moving = m > .1;
   if (moving) {
     if (m > 1) { mx /= m; mz /= m; }
-    const sp = (player.boost > 0 ? 8.5 : 5.4) * (onStairs(player) ? .7 : 1);
+    const wet = player.x < -41.5;
+    const sp = riding ? 4 : wet ? 3.4 : (player.boost > 0 ? 8.5 : 5.4) * (onStairs(player) ? .7 : 1);
     // sub-step so thin walls can't be tunneled
     for (let i = 0; i < 2; i++) { player.x += mx * sp * dt / 2; player.z += mz * sp * dt / 2; collide(player, .35, colliders[player.floor]); }
-    player.x = clamp(player.x, -12.5, 12.5); player.z = clamp(player.z, -15.5, 17.5);
+    player.x = clamp(player.x, player.board ? -64 : -41, 27); player.z = clamp(player.z, -15.5, 22.5);
+    if (player.x < -28) player.z = clamp(player.z, -2.5, 22.5);
     ryder.rotation.y = Math.atan2(mx, mz);
   }
   if (onStairs(player)) { player.y = (player.x - 2) / 5 * 3; player.floor = player.y > 1.5 ? 1 : 0; } else player.y = player.floor * 3;
   player.boost -= dt;
-  ryder.position.set(player.x, player.y, player.z); animPerson(ryder, moving, T * (player.boost > 0 ? 1.5 : 1));
+  // surfing
+  const wet = player.x < -41.5; let sy = 0;
+  if (player.board && player.x > -26) { player.board = false; toast('Ryder walks the board back to the rack like a responsible adult. (Teleportation is a management skill.)'); }
+  if (riding) { player.x = riding.position.x + .9; sy = .75; ryder.rotation.y = Math.PI / 2 + Math.sin(T * 3) * .25;
+    if (player.x >= -42.6) { riding = null; surfCount++; stats.waves++; addVibes(Math.max(2, 9 - surfCount * 2)); sfx(784, .1); setTimeout(() => sfx(1175, .2), 100);
+      toast(pick(['🏄 Clean ride. A pelican nodded at you.', '🏄 Ryder gets barreled (emotionally). Vibes restored.', '🏄 You surfed holding a clipboard. Legend.', '🏄 Somewhere, Mario felt that one.', '🏄 Party wave! Well. Party of one.'])); } }
+  else if (wet) sy = .12 + Math.sin(T * 2.5) * .08;
+  armBoard.visible = player.board && !wet; rideBoard.visible = player.board && wet;
+  ryder.position.set(player.x, player.y + sy, player.z); animPerson(ryder, moving && !wet, T * (player.boost > 0 ? 1.5 : 1));
 }
 function updateSim(dt) {
   clock += dt; const evMult = eventOn ? .55 : 1;
@@ -588,29 +744,29 @@ function updateSim(dt) {
   needTimer -= dt;
   const active = ARTISTS.filter(a => a.need);
   if (needTimer <= 0) { needTimer = Math.max(6, 15 - day) * rand(.7, 1.3);
-    if (active.length < Math.min(6, 2 + day)) { const a = pick(ARTISTS.filter(a => !a.need));
+    if (active.length < Math.min(6, 2 + day)) { const a = pick(ARTISTS.filter(a => !a.need && !a.dj));
       a.need = Math.random() < .6 ? pick(a.likes) : pick(Object.keys(ITEMS)); a.needT = a.needMax = Math.max(40, 75 - day * 4); sfx(587, .12); } }
   for (const a of ARTISTS) {
     a.snooze -= dt; a.mood = clamp(a.mood - dt * .12, 0, 100);
     if (a.need) { a.needT -= dt;
       if (a.needT <= 0) { toast(`${a.n} gave up waiting for ${ITEMS[a.need][1]}. The muse has left.`); a.need = null; a.mood = clamp(a.mood - 30, 0, 100); addVibes(-8); stats.missed++; sfx(180, .3, 'sawtooth'); } }
-    a.obj.userData.setBubble(a.need ? ITEMS[a.need][0] : (a.due > 0 && a.snooze <= 0 ? '💵' : null));
+    a.obj.userData.setBubble(a.need ? ITEMS[a.need][0] : (a.due > 0 && a.snooze <= 0 ? '💵' : a === brandon ? '🎵' : null));
     a.obj.userData.bubble.scale.setScalar(a.need ? 1.1 + Math.sin(T * 6) * (a.needT < 15 ? .2 : .05) : .75);
-    a.obj.rotation.y = Math.sin(T * .4 + a.phase) * 1.2 + Math.PI; a.obj.userData.armR.rotation.x = -1 + Math.sin(T * 3 + a.phase) * .4;
+    a.obj.rotation.y = (a.dj ? 0 : a.face) + Math.sin(T * .4 + a.phase) * (a.dj ? .3 : a.sway); a.obj.userData.armR.rotation.x = -1 + Math.sin(T * 3 + a.phase) * .4;
   }
   // troublemakers
   troubleTimer -= dt;
   if (troubleTimer <= 0) { troubleTimer = Math.max(9, 26 - day * 2) * evMult * rand(.8, 1.2); if (troubles.length < 2 + Math.floor(day / 2)) spawnTrouble(); }
   for (const t of [...troubles]) {
     const mv = t.update(dt, T);
-    if (t.mode === 'arriving' && !mv) { t.mode = 'trouble'; t.obj.userData.setBubble(t.def.e); toast(`🚨 ${t.def.n} is causing a scene in the ${PLACE[t.target] || 'house'}!`); sfx(220, .25, 'square'); }
+    if (t.mode === 'arriving' && !mv) { guigo.goTo(t.target); guigo.wait = 12; t.mode = 'trouble'; t.obj.userData.setBubble(t.def.e); toast(`🚨 ${t.def.n} is causing a scene in the ${PLACE[t.target] || 'house'}!`); sfx(220, .25, 'square'); }
     else if (t.mode === 'trouble') { addVibes(-.75 * dt); t.obj.rotation.y += dt * 1.5; t.obj.userData.bubble.scale.setScalar(1.1 + Math.sin(T * 8) * .12); }
     else if (t.mode === 'leaving' && !mv) removeWalker(t, troubles);
   }
   // guests
   guestTimer -= dt;
-  const want = eventOn ? (eventHit ? 12 : 4) : (eventOver ? 0 : 3);
-  if (guestTimer <= 0) { guestTimer = eventOn ? 1.5 : 10;
+  const want = eventOn ? (isParty ? 6 + partyScore * 2 : eventHit ? 12 : 4) : (eventOver ? 0 : 3);
+  if (guestTimer <= 0) { guestTimer = eventOn ? (isParty ? .8 : 1.5) : 10;
     if (guests.length < want) { const g = new Walker(makePerson({ shirt: pick([0xff7a59, 0x5fb3a8, 0xffc93c, 0x9b72cf, 0xf2f2f2, 0x3b6fb5]), hair: pick([0x2b1a12, 0xd9a05b, 0x111111, 0xc8553d]), skin: pick([0xe8b88f, 0xc68a5e, 0x8d5a3b, 0xf2cfae]), pants: pick([0x3b4a6b, 0x55524a, 0xd8c8a8]) }), pick(['streetW', 'streetE']), rand(1.8, 2.6));
       g.wait = 0; g.goTo(pick(PUBLIC)); guests.push(g); } }
   for (const g of [...guests]) {
@@ -623,20 +779,33 @@ function updateSim(dt) {
   if (!prepShown && clock >= PREP_AT) showPrep();
   if (!eventOn && !eventOver && clock >= EVENT_AT) {
     eventOn = true; eventHit = prepSpots.every(s => s.done); clearPrep(); tipTimer = 4;
-    if (eventHit) { addVibes(10); toast(`🎉 ${event.n} is a hit! Door donations are rolling in.`); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => sfx(f, .15), i * 110)); }
+    if (isParty) {
+      partyScore = partyDone + (eventHit ? 3 : 0); eventHit = partyScore >= 3; addVibes(partyScore * 2 - 4);
+      if (djBooked) { brandon.dj = true; brandon.need = null; brandon.floor = 0; scene.add(brandon.obj); brandon.obj.position.set(8, 0, 10.7); booth.visible = true; }
+      toast(`🎉 THE BIG PARTY IS ON. Party readiness: ${partyScore}/9.${djBooked ? ' Brandon is on the decks in the yard.' : ' Nobody booked a DJ. Someone found a bluetooth speaker.'}`);
+      [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => sfx(f, .18), i * 110));
+    } else if (eventHit) { addVibes(10); toast(`🎉 ${event.n} is a hit! Door donations are rolling in.`); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => sfx(f, .15), i * 110)); }
     else { addVibes(-10); toast(`😬 ${event.n} started but nothing was set up. People are being polite about it.`); sfx(160, .4, 'sawtooth'); }
   }
-  if (eventOn) { tipTimer -= dt; if (tipTimer <= 0) { tipTimer = 5; addCash(eventHit ? Math.round(rand(12, 26)) : 4); }
+  if (eventOn) { tipTimer -= dt; if (tipTimer <= 0) { tipTimer = 5; addCash(isParty ? Math.round(rand(8, 16) * (1 + partyScore * .35)) : eventHit ? Math.round(rand(12, 26)) : 4); }
     if (clock >= EVENT_END) { eventOn = false; eventOver = true; toast('Last call! Everybody out, gently.'); } }
   // paintings
   saleTimer -= dt;
   if (saleTimer <= 0) { saleTimer = 12; if (paintings.length && guests.length && Math.random() < (eventOn ? .5 : .2)) {
     const p = paintings.pop(); G.remove(p.mesh); addCash(p.price); stats.sold++; toast(`🖼️ Someone bought "${p.title}" for $${p.price}!`); } }
+  // regulars
+  filmCool -= dt; truffCool -= dt;
+  for (const r of regulars) { if (!r.update(dt, T)) { r.wait -= dt; if (r.wait <= 0) { r.wait = rand(2, 8); r.goTo(pick(ROAM)); } } }
+  truffles.obj.userData.tail.rotation.y = Math.sin(T * 10) * .5; truffles.obj.userData.setBubble(truffCool <= 0 ? '🐾' : null); truffles.obj.userData.bubble.scale.setScalar(.7);
+  // waves roll in
+  for (const w of waves) { w.position.x += dt * 5.5; w.position.y = .25 + Math.sin(T * 2 + w.position.x) * .08; if (w.position.x > -42 && w !== riding) w.position.x = -82 - Math.random() * 8; }
+  // Brandon vibing
+  const beat = 1 - (musicStep % 4) / 4; brandon.obj.position.y = beat * .07; speakers.forEach(s => s.scale.setScalar(1 + beat * .12));
   // dog
   dogCool -= dt; const da = T * .25;
   dog.position.set(Math.sin(da) * 6 - 2, 0, 10.6 + Math.sin(da * 2.3) * 1.4); dog.rotation.y = Math.atan2(Math.cos(da) * 6, Math.cos(da * 2.3) * 3.2);
   tail.rotation.y = Math.sin(T * 12) * .6; dog.userData.setBubble(dogCool <= 0 ? '🐾' : null); dog.userData.bubble.scale.setScalar(.7);
-  prepSpots.forEach(s => { if (!s.done) s.ring.scale.setScalar(1 + Math.sin(T * 5) * .12); });
+  [...prepSpots, ...partySpots].forEach(s => { if (!s.done) s.ring.scale.setScalar(1 + Math.sin(T * 5) * .12); });
   if (vibes <= 0) gameOver(); else if (clock >= DAY_LEN) endDay();
 }
 
@@ -655,18 +824,20 @@ function updateView(dt) {
   const sky = new THREE.Color(0xbfe3f5).lerp(new THREE.Color(0xf6b27a), clamp((t - .5) / .25, 0, 1)).lerp(new THREE.Color(0x27294f), clamp((t - .78) / .2, 0, 1));
   scene.background.copy(sky); scene.fog.color.copy(sky);
   sun.intensity = 2.0 - night * 1.5; hemi.intensity = 1.1 - night * .5; sun.color.set(0xfff2d6).lerp(new THREE.Color(0xff9a5c), night);
-  sun.position.set(14 - t * 30, 26 - night * 10, 16); lamp.intensity = lamp2.intensity = night * 60;
+  sun.position.set(player.x + 14 - t * 30, 26 - night * 10, player.z + 16); sun.target.position.set(player.x, 0, player.z); lamp.intensity = lamp2.intensity = night * 60;
+  if (isParty && eventOn) { lamp.color.setHSL(T * .4 % 1, 1, .6); lamp2.color.setHSL((T * .4 + .5) % 1, 1, .6); lamp.intensity = lamp2.intensity = 55; } else { lamp.color.set(0xffc36b); lamp2.color.set(0xffc36b); }
 }
 function updateUI() {
   const mins = 540 + clock * 3, hh = Math.floor(mins / 60), mm = Math.floor(mins % 60 / 10) * 10;
   $('time').textContent = `${(hh + 11) % 12 + 1}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'}`;
-  $('dayline').textContent = `Day ${day} · ${eventOn ? '🎉 ' + event.n + ' is on!' : eventOver ? 'Closing up' : event.n + ' at 5 PM'}`;
+  $('dayline').textContent = `Day ${day} · ${eventOn ? '🎉 ' + event.n + ' is on!' : eventOver ? 'Closing up' : event.n + ' at 5 PM'}` + (isParty ? '' : ` · Big Party in ${4 - day % 4}d (prep ${partyDone}/6)`);
   $('vibefill').style.width = vibes + '%'; $('money').textContent = '$' + cashToday; $('goal').textContent = `of $${overhead} bills today`;
   let h = '<h4>To do</h4>';
   troubles.filter(t => t.mode === 'trouble').forEach(t => h += `<div class="urgent">🚨 ${t.def.n} — ${PLACE[t.target] || 'house'}</div>`);
   prepSpots.filter(s => !s.done).forEach(s => h += `<div>✨ ${s.label}</div>`);
+  partySpots.filter(s => !s.done).forEach(s => h += `<div>🎉 ${s.label}</div>`);
   ARTISTS.filter(a => a.need).sort((a, b) => a.needT - b.needT).forEach(a => h += `<div class="${a.needT < 15 ? 'urgent' : ''}">${ITEMS[a.need][0]} ${a.n} — ${a.room} <small>(${Math.ceil(a.needT)}s)</small></div>`);
-  const owed = ARTISTS.filter(a => a.due > 0 && a.snooze <= 0).length; if (owed) h += `<div>💵 Studio money to collect: ${owed}</div>`;
+  const owed = ARTISTS.filter(a => a.due > 0 && a.snooze <= 0).length + (umdcDue > 0 ? 1 : 0); if (owed) h += `<div>💵 Studio money to collect: ${owed}</div>`;
   if (h.length < 20) h += '<div>All quiet. Suspiciously quiet.</div>';
   $('tasks').innerHTML = h;
 }
@@ -684,11 +855,11 @@ function frame(now) {
     const pr = $('prompt'); if (current && state === 'play') { pr.style.display = 'block'; pr.innerHTML = `<kbd>E</kbd>${current.label()}`; } else pr.style.display = 'none';
     uiTimer -= dt; if (uiTimer <= 0) { uiTimer = .2; updateUI(); }
   } else if (state === 'menu') { player.x = -3 + Math.sin(T * .2) * 6; player.z = 12; }
-  updateView(dt);
+  updateView(dt); updateMusic();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // tiny debug hook for testing
-window.__dt = { player, get state() { return state; }, skip: s => { clock += s; }, ARTISTS, inv, get vibes() { return vibes; }, get troubles() { return troubles; }, spawnTrouble };
+window.__dt = { player, get state() { return state; }, skip: s => { clock += s; }, ARTISTS, inv, get vibes() { return vibes; }, get troubles() { return troubles; }, spawnTrouble, brandon, waves, regulars, set day(d) { day = d; }, startDay, get riding() { return riding; } };

@@ -2,7 +2,7 @@
 
 An unofficial fan game set at a community art house in Oceanside, CA. You play Ryder: keep eight artists supplied, collect studio money, prep the evening event, and gently remove seagulls.
 
-Not affiliated with Dear Tomorrow. All artists and visitors in the game are fictional.
+Not affiliated with Dear Tomorrow or Un Mar de Colores. A few friends of the house appear as themselves (Ryder, Mario, Guigo, Brandon, Charlie and Truffles); everything they say is made up, and the other artists and visitors are fictional.
 
 ## Play locally
 
