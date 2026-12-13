@@ -1,0 +1,24 @@
+# Dear Tomorrow, — The House Manager Game
+
+An unofficial fan game set at a community art house in Oceanside, CA. You play Ryder: keep eight artists supplied, collect studio money, prep the evening event, and gently remove seagulls.
+
+Not affiliated with Dear Tomorrow. All artists and visitors in the game are fictional.
+
+## Play locally
+
+```bash
+python3 -m http.server 8765
+```
+
+Then open http://localhost:8765.
+
+## Controls
+
+- **WASD / arrows**: move (touch: on-screen joystick)
+- **E**: interact
+- **Q**: drink a coffee you're carrying
+- **1–3**: pick a dialogue choice
+
+## Hosting
+
+Fully static (`index.html` + `game.js`, Three.js from a CDN), so it runs on GitHub Pages as-is: Settings → Pages → deploy from the `main` branch root.

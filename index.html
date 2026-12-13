@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dear Tomorrow, — The House Manager Game</title>
+<meta name="description" content="An unofficial fan game: play Ryder and keep the vibes alive at a community art house in Oceanside.">
+<style>
+  :root { --cream:#f6efe1; --ink:#2b2622; --rust:#c8553d; --sage:#6f8f5f; --gold:#e2a93b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#bfe3f5; color:var(--ink);
+    font-family: ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif; user-select:none; -webkit-user-select:none; touch-action:none; }
+  canvas { display:block; }
+  .serif { font-family: "Iowan Old Style", "Palatino", Georgia, serif; font-style:italic; }
+  #hud { position:fixed; inset:0; pointer-events:none; display:none; }
+  .card { background:rgba(246,239,225,.93); border:2px solid var(--ink); border-radius:14px; box-shadow:3px 3px 0 var(--ink); }
+  #top { position:absolute; top:10px; left:10px; right:10px; display:flex; gap:10px; align-items:flex-start; justify-content:space-between; }
+  #clock { padding:8px 14px; min-width:150px; }
+  #clock b { font-size:20px; } #clock small { display:block; opacity:.75; font-size:12px; }
+  #vibes { padding:8px 14px; flex:0 1 320px; }
+  #vibes .bar { height:14px; border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:#fff; margin-top:4px; }
+  #vibes .fill { height:100%; width:70%; background:linear-gradient(90deg,var(--rust),var(--gold),var(--sage)); background-size:320px 100%; transition:width .3s; }
+  #cash { padding:8px 14px; text-align:right; min-width:150px; }
+  #cash b { font-size:20px; } #cash small { display:block; opacity:.75; font-size:12px; }
+  #tasks { position:absolute; top:84px; right:10px; width:270px; padding:8px 12px; font-size:13px; line-height:1.5; }
+  #tasks h4 { margin:0 0 2px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; opacity:.6; }
+  #tasks .urgent { color:var(--rust); font-weight:700; }
+  #inv { position:absolute; left:10px; bottom:14px; display:flex; gap:8px; align-items:center; }
+  .slot { width:52px; height:52px; display:flex; align-items:center; justify-content:center; font-size:28px; }
+  #invhint { font-size:12px; background:rgba(246,239,225,.85); padding:3px 8px; border-radius:8px; }
+  #prompt { position:absolute; left:50%; bottom:86px; transform:translateX(-50%); padding:8px 16px; font-weight:700; font-size:15px; display:none; white-space:nowrap; }
+  #prompt kbd { background:var(--ink); color:var(--cream); border-radius:6px; padding:1px 7px; margin-right:6px; font-family:inherit; }
+  #toasts { position:absolute; top:84px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; align-items:center; width:min(520px,44vw); }
+  .toast { padding:7px 14px; font-size:14px; text-align:center; animation:pop .25s ease-out; }
+  @keyframes pop { from { transform:scale(.8); opacity:0; } }
+  #dialog { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); width:min(640px,94vw); padding:16px 20px; display:none; pointer-events:auto; z-index:5; }
+  #dialog h3 { margin:0 0 6px; font-size:15px; color:var(--rust); }
+  #dialog p { margin:0 0 12px; font-size:17px; line-height:1.4; }
+  button { font:inherit; font-weight:700; cursor:pointer; background:var(--cream); color:var(--ink); border:2px solid var(--ink); border-radius:10px; padding:8px 14px; box-shadow:2px 2px 0 var(--ink); }
+  button:hover { background:var(--gold); } button:active { transform:translate(2px,2px); box-shadow:none; }
+  #choices { display:flex; flex-direction:column; gap:8px; } #choices button { text-align:left; }
+  .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(43,38,34,.45); z-index:10; padding:16px; overflow:auto; }
+  .screen .card { max-width:620px; padding:26px 30px; text-align:center; }
+  .screen h1 { font-size:clamp(34px,7vw,56px); margin:0; line-height:1; }
+  .screen h2 { margin:6px 0 14px; font-size:15px; letter-spacing:.14em; text-transform:uppercase; color:var(--rust); }
+  .screen p, .screen li { font-size:15px; line-height:1.5; text-align:left; }
+  .screen ul { padding-left:20px; margin:8px 0 16px; }
+  .screen .fine { font-size:11px; opacity:.65; text-align:center; margin-top:14px; }
+  .big { font-size:18px; padding:12px 26px; }
+  #touch { display:none; }
+  @media (pointer:coarse) {
+    #touch { display:block; }
+    #joy { position:fixed; left:24px; bottom:84px; width:120px; height:120px; border-radius:50%; background:rgba(246,239,225,.4); border:2px solid var(--ink); pointer-events:auto; }
+    #stick { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:var(--ink); opacity:.7; }
+    #actbtn { position:fixed; right:24px; bottom:96px; width:84px; height:84px; border-radius:50%; font-size:26px; pointer-events:auto; }
+    #tasks { width:200px; font-size:11px; } #prompt { bottom:200px; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="hud">
+  <div id="top">
+    <div id="clock" class="card"><b id="time">9:00 AM</b><small id="dayline">Day 1</small></div>
+    <div id="vibes" class="card"><span>✨ House Vibes</span><div class="bar"><div class="fill" id="vibefill"></div></div></div>
+    <div id="cash" class="card"><b id="money">$0</b><small id="goal">of $350 bills</small></div>
+  </div>
+  <div id="toasts"></div>
+  <div id="tasks" class="card"></div>
+  <div id="inv"><div class="slot card" id="s0"></div><div class="slot card" id="s1"></div><div class="slot card" id="s2"></div><span id="invhint"></span></div>
+  <div id="prompt" class="card"></div>
+  <div id="touch"><div id="joy"><div id="stick"></div></div><button id="actbtn">E</button></div>
+</div>
+<div id="dialog" class="card"><h3 id="dname"></h3><p id="dtext"></p><div id="choices"></div></div>
+
+<div id="menu" class="screen"><div class="card">
+  <h1 class="serif">Dear Tomorrow,</h1>
+  <h2>The House Manager Game</h2>
+  <p>You are <b>Ryder</b>. It's 9 AM at a two-story community art house in Oceanside with eleven rooms, eight artists, one garden, and roughly zero paper towels.</p>
+  <ul>
+    <li><b>Keep artists supplied.</b> When a bubble pops up, fetch what they need: coffee, yarn, an extension cord, herbs from the garden.</li>
+    <li><b>Collect studio money.</b> Happy artists pay. Unhappy artists have <i>excuses</i>.</li>
+    <li><b>Host tonight's event.</b> Prep it in time and the door donations roll in.</li>
+    <li><b>Handle troublemakers.</b> Guitar guys, crypto bros, one very confident seagull.</li>
+    <li><b>Don't let the vibes hit zero.</b></li>
+  </ul>
+  <p style="text-align:center"><b>WASD / arrows</b> move · <b>E</b> interact · <b>Q</b> drink a coffee you're carrying (speed boost, mild guilt)</p>
+  <button class="big" id="startbtn">Open the house</button>
+  <div class="fine">Unofficial fan game made with love. Not affiliated with Dear Tomorrow; all artists and visitors in the game are fictional.</div>
+</div></div>
+<div id="summary" class="screen" style="display:none"><div class="card">
+  <h1 class="serif" id="sumtitle"></h1><h2 id="sumsub"></h2><div id="sumbody"></div>
+  <button class="big" id="nextbtn"></button>
+</div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
