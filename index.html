@@ -28,6 +28,7 @@
   #inv { position:absolute; left:10px; bottom:14px; display:flex; gap:8px; align-items:center; }
   .slot { width:52px; height:52px; display:flex; align-items:center; justify-content:center; font-size:28px; }
   #invhint { font-size:12px; background:rgba(246,239,225,.85); padding:3px 8px; border-radius:8px; }
+  #map { position:absolute; right:10px; bottom:14px; padding:0; }
   #prompt { position:absolute; left:50%; bottom:86px; transform:translateX(-50%); padding:8px 16px; font-weight:700; font-size:15px; display:none; white-space:nowrap; }
   #prompt kbd { background:var(--ink); color:var(--cream); border-radius:6px; padding:1px 7px; margin-right:6px; font-family:inherit; }
   #toasts { position:absolute; top:84px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; align-items:center; width:min(520px,44vw); }
@@ -53,7 +54,7 @@
     #joy { position:fixed; left:24px; bottom:84px; width:120px; height:120px; border-radius:50%; background:rgba(246,239,225,.4); border:2px solid var(--ink); pointer-events:auto; }
     #stick { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:var(--ink); opacity:.7; }
     #actbtn { position:fixed; right:24px; bottom:96px; width:84px; height:84px; border-radius:50%; font-size:26px; pointer-events:auto; }
-    #tasks { width:200px; font-size:11px; } #prompt { bottom:200px; }
+    #tasks { width:200px; font-size:11px; } #map { display:none; } #prompt { bottom:200px; }
   }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
@@ -68,6 +69,7 @@
   <div id="toasts"></div>
   <div id="tasks" class="card"></div>
   <div id="inv"><div class="slot card" id="s0"></div><div class="slot card" id="s1"></div><div class="slot card" id="s2"></div><span id="invhint"></span></div>
+  <canvas id="map" class="card" width="232" height="116"></canvas>
   <div id="prompt" class="card"></div>
   <div id="touch"><div id="joy"><div id="stick"></div></div><button id="actbtn">E</button></div>
 </div>
@@ -83,7 +85,8 @@
     <li><b>Host tonight's event.</b> Prep it in time and the door donations roll in.</li>
     <li><b>Handle troublemakers.</b> Guitar guys, crypto bros, one very confident seagull.</li>
     <li><b>Prep the Big Party.</b> It's in three days. Pink rings are party errands: book the DJ, get the tacos, hang the banner.</li>
-    <li><b>Go surfing.</b> The beach is west down the street. Borrow a board; waves restore vibes.</li>
+    <li><b>Explore the neighborhood.</b> Ace Hardware for restocks, the tikka place, and some shops of questionable legitimacy are around the block.</li>
+    <li><b>Go surfing.</b> The ocean is out the front gate, past the Transit Center and the tracks. Borrow a board; waves restore vibes.</li>
     <li><b>Don't let the vibes hit zero.</b></li>
   </ul>
   <p style="text-align:center"><b>WASD / arrows</b> move · <b>E</b> interact · <b>Q</b> drink a coffee you're carrying (speed boost, mild guilt)</p>
