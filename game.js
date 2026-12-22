@@ -7,8 +7,10 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ------------------------------------------------------------ renderer / scene
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const TOUCH = navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(location.search);
+if (TOUCH) document.body.classList.add('touch');
+const renderer = new THREE.WebGLRenderer({ antialias: !TOUCH, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.6 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -18,15 +20,16 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe3f5);
 scene.fog = new THREE.Fog(0xbfe3f5, 45, 95);
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 200);
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+function fit() {
+  camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 64 : 48; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a5a, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d6, 2.0);
 sun.position.set(14, 26, 16); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 });
 sun.shadow.bias = -0.0004;
 scene.add(sun, sun.target);
@@ -83,7 +86,7 @@ const BEIGE = 0xdccfb2, GRAY = 0x9da1a3, WOOD = 0xb07a4a, DARKWOOD = 0x7a5233;
 // ground + street
 box(300, .2, 340, 0xcfc8ba, 0, -.1, 40).castShadow = false;       // the city
 box(26, .04, 29, 0xa9bf7c, 0, .01, -1.5).castShadow = false;       // the lawn
-box(100, .06, 2, 0xd8d2c4, 0, .03, 14.2).castShadow = false;       // Tremont sidewalk (house side)
+box(280, .06, 2, 0xd8d2c4, 0, .03, 14.2).castShadow = false;       // Tremont sidewalk (house side)
 box(2, .05, 5, 0xcfc4a8, -3, .03, 10.6);                 // front path
 solid(0, -28, -26.5, 28, -16.1); solid(0, -28, -16.1, -13.1, 12.9); solid(0, 13.1, -16.1, 28, 12.9); solid(0, -28, 58, 28, 70);
 box(22, .05, 9, 0xd9c9a3, 0, .03, -11.2);                // garden gravel
@@ -170,6 +173,8 @@ function palm(x, z, h = 6) {
 palm(-11.5, 11, 7); palm(11.5, 11, 6); palm(11.5, -14, 7.5); palm(-26.5, 24.3, 8); palm(26.5, 24.3, 7); palm(-20, 78, 8); palm(22, 79, 7); palm(-27, -27.3, 7); palm(27, -27.3, 8);
 // parked out front: turquoise vintage Land Rover, little white Tacoma, big white F-250
 function wheels(g, xs, r, zw) { for (const x of xs) for (const z of [-zw, zw]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .28, 12), mat(0x1c1c1c)); w.rotation.x = Math.PI / 2; w.position.set(x, r, z); w.castShadow = true; g.add(w); } }
+const vehicles = [];
+function addVehicle(obj, o) { vehicles.push({ obj, x: obj.position.x, z: obj.position.z, x0: obj.position.x, z0: obj.position.z, h: Math.PI / 2, vx: 0, vz: 0, y: 0, vy: 0, air: 0, col: null, ...o }); }
 function pickup(x, len, cab, hood, sc, c) {
   const g = new THREE.Group(); g.position.set(x, 0, 16.9); scene.add(g); const w = 1.85 * sc, y = .55 * sc;
   box(len, .7 * sc, w, c, 0, y + .35 * sc, 0, g);                                   // body
@@ -177,17 +182,18 @@ function pickup(x, len, cab, hood, sc, c) {
   box(cab - .3, .42 * sc, w - .06, 0x9fc4d6, cx, y + 1.08 * sc, 0, g); box(.08, .5 * sc, w - .3, 0x9fc4d6, cx + cab / 2, y + 1.05 * sc, 0, g);
   box(len / 2 - hood - cab + len / 2 - .2, .1, w - .3, 0x3a3a3a, (-len / 2 + cx - cab / 2) / 2, y + .72 * sc, 0, g);   // bed floor
   box(.12, .3 * sc, w - .2, 0x333333, len / 2 + .02, y + .3 * sc, 0, g); box(.12, .25 * sc, w, 0xcccccc, -len / 2 - .02, y + .1, 0, g);
-  wheels(g, [len / 2 - hood * .8, -len / 2 + 1], .4 * sc, w / 2 - .05); solid(0, x - len / 2, 16, x + len / 2, 17.8); return g;
+  wheels(g, [len / 2 - hood * .8, -len / 2 + 1], .4 * sc, w / 2 - .05); return g;
 }
-pickup(-9, 4.5, 1.5, 1.2, 1, 0xf7f7f4);       // Tacoma
-pickup(10.2, 6.3, 2.5, 1.6, 1.3, 0xfafaf8);   // F-250
+addVehicle(pickup(-9, 4.5, 1.5, 1.2, 1, 0xf7f7f4), { n: 'the little Tacoma', len: 4.5, w: 1.85, max: 20, acc: 15, grip: 5, turn: 1.15, hi: 'The little Tacoma. Nimble, humble, smells faintly of tacos.' });       // Tacoma
+addVehicle(pickup(10.2, 6.3, 2.5, 1.6, 1.3, 0xfafaf8), { n: 'the F-250', len: 6.3, w: 2.4, max: 24, acc: 12, grip: 3.2, turn: .85, hi: 'The F-250. Turns like a cruise ship. Goes like one falling off a cliff.' });   // F-250
 { const g = new THREE.Group(); g.position.set(2.6, 0, 16.9); scene.add(g); const TQ = 0x38b6ad;
   box(3.9, .85, 1.7, TQ, 0, .95, 0, g); box(2.5, .8, 1.66, TQ, -.6, 1.75, 0, g); box(2.7, .12, 1.8, 0xf5f0e6, -.6, 2.2, 0, g);
   box(2.2, .4, 1.68, 0x9fc4d6, -.6, 1.8, 0, g); box(.06, .55, 1.4, 0x9fc4d6, .66, 1.75, 0, g); box(.1, .5, 1.2, 0x2b2b2b, 1.96, 1, 0, g);
   for (const z of [-.6, .6]) box(.08, .2, .2, 0xfff3b0, 1.98, 1.1, z, g);
   const sp = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .22, 12), mat(0x1c1c1c)); sp.position.set(1.2, 1.5, 0); g.add(sp);
   box(.1, .2, 1.9, 0xd0d0d0, 1.98, .55, 0, g); box(2.3, .06, 1.2, 0xb07a4a, -.6, 2.3, 0, g); box(2, .1, .5, 0xf7d354, -.6, 2.4, 0, g);
-  wheels(g, [1.2, -1.2], .42, .85); solid(0, .6, 16, 4.6, 17.8); }
+  wheels(g, [1.2, -1.2], .42, .85);
+  addVehicle(g, { n: 'the Land Rover', len: 4, w: 1.75, max: 17, acc: 10, grip: 4, turn: 1, hi: 'The Land Rover starts on the first try. Everyone nearby applauds.' }); }
 // garden: beds, shed, hammock, tables, string lights
 function bed(x, z, w, d) {
   box(w, .35, d, DARKWOOD, x, .18, z); box(w - .2, .1, d - .2, 0x5b4030, x, .36, z);
@@ -285,11 +291,10 @@ function label(text, x, y, z, w, o = {}) {
 }
 function road(x1, z1, x2, z2, name, rot = 0) { box(x2 - x1, .06, z2 - z1, ASPH, (x1 + x2) / 2, 0, (z1 + z2) / 2).castShadow = false;
   if (name) label(name, (x1 + x2) / 2 + (rot ? 0 : 16), .05, (z1 + z2) / 2 + (rot ? 8 : 0), 9, { flat: true, rot: rot || (z1 > 24 ? Math.PI : 0), fg: '#b9bcc0' }); }
-road(-60, 15.3, 60, 23.3, 'S TREMONT ST'); road(-60, -35, 60, -27, 'S COAST HWY'); road(-60, 44, 60, 50, 'S CLEVELAND ST'); road(-60, 70, 60, 76, 'S PACIFIC ST');
-road(-36, -27, -28, 15.3, 'TOPEKA ST', Math.PI / 2); road(-36, 23.3, -28, 44); road(-36, 50, -28, 70);
-road(30, -27, 38, 15.3, 'MICHIGAN AVE', Math.PI / 2); road(30, 23.3, 38, 44); road(30, 50, 38, 70);
-for (let x = -57; x < 60; x += 6) { box(2.4, .02, .2, 0xf3e9a0, x, .05, 19.3); box(2.4, .02, .2, 0xf3e9a0, x, .05, -31); }
-box(120, .06, 1.6, WALK, 0, .03, 24.2).castShadow = false; box(120, .06, 1.4, WALK, 0, .03, -26.4).castShadow = false; box(120, .06, 1.2, WALK, 0, .03, -35.6).castShadow = false;
+road(-140, 15.3, 140, 23.3, 'S TREMONT ST'); road(-140, -35, 140, -27, 'S COAST HWY'); road(-140, 44, 140, 50, 'S CLEVELAND ST'); road(-140, 70, 140, 76, 'S PACIFIC ST');
+for (const [x, n] of [[-84, 'MISSION AVE'], [-36, 'TOPEKA ST'], [30, 'MICHIGAN AVE'], [76, 'WISCONSIN AVE']]) { road(x, -27, x + 8, 15.3, n, Math.PI / 2); road(x, 23.3, x + 8, 44); road(x, 50, x + 8, 70); }
+for (let x = -138; x < 140; x += 6) { box(2.4, .02, .2, 0xf3e9a0, x, .05, 19.3); box(2.4, .02, .2, 0xf3e9a0, x, .05, -31); box(2.4, .02, .2, 0xf3e9a0, x, .05, 73); }
+box(280, .06, 1.6, WALK, 0, .03, 24.2).castShadow = false; box(280, .06, 1.4, WALK, 0, .03, -26.4).castShadow = false; box(280, .06, 1.2, WALK, 0, .03, -35.6).castShadow = false;
 // shops
 function shop(x1, x2, zc, d, color, name, o = {}) {
   const w = x2 - x1, x = (x1 + x2) / 2, f = o.front ?? 1, h = o.h ?? 5, sw = Math.min(w - 1.5, 8.5);
@@ -298,16 +303,15 @@ function shop(x1, x2, zc, d, color, name, o = {}) {
   label(name, x, h + .27, zc, sw, { flat: true, bg: o.bg || '#fffdf6', fg: o.fg || '#2b2622', rot: o.flip ? Math.PI : 0 });
   box(w * .7, .12, 1.1, o.awn ?? 0xc8553d, x, 2.55, zc + f * (d / 2 + .55), scene); box(1.1, 2, .1, 0x3a2a1a, x, 1, zc + f * (d / 2 + .04), scene);
   for (const dx of [-w * .28, w * .28]) box(w * .2, 1.2, .08, 0xbfe0ee, x + dx, 1.5, zc + f * (d / 2 + .04), scene);
-  if (o.act) interact.push({ pos: new THREE.Vector3(x, 0, zc + f * (d / 2 + 1.4)), floor: 0, r: 2.6, label: o.label, act: o.act });
+  if (o.act) interact.push({ pos: new THREE.Vector3(x, 0, zc + f * (d / 2 + 1.4)), floor: 0, r: 2.6, drive: true, label: o.label, act: o.act });
 }
 const tab = n => { overhead += n; sfx(500, .08); };   // shops put it on the house tab: it gets added to today's bills
 const once = (key, fn, no) => () => { if (daily[key]) return toast(no); daily[key] = true; fn(); };
 // near side of Coast Hwy (their backs face the house; Ace is really right behind it)
 shop(6, 28, -21.5, 9, 0xb5332e, 'ACE HARDWARE', { front: -1, h: 4, bg: '#b5332e', fg: '#ffffff', awn: 0xf5f0e6, label: () => 'Restock house supplies at Ace Hardware (+$30 to bills)',
   act: () => { stock.towels = stock.cord = stock.paint = 4; tab(30); toast(pick(['Ace is the place. Paper towels, cords and paint restocked. They asked if you want the punch card. You have nine punch cards.', 'Restocked. The guy in the red vest knew exactly what aisle. He always knows.', 'Restocked! You also bought a tape measure you did not need.'])); } });
-shop(-14, 6, -21.5, 9, 0x7fa39a, 'THE THRIFTY PELICAN', { front: -1, h: 4, bg: '#2f6f73', fg: '#fffdf6', label: () => 'Buy a mystery painting at The Thrifty Pelican (+$15 to bills)',
-  act: () => { if (paintings.length >= 8) return toast('The shop walls at home are full. The pelican understands.'); const t = pick(['Clown, Disappointed', 'Sad Boat (Signed "Dennis")', 'Hotel Lobby No. 9', 'Dogs Playing Pickleball', 'Mystery Aunt in Oil', 'Velvet Sunset, Slightly Damp']);
-    tab(15); hangPainting(t, 0x7fa39a); toast(`You bought "${t}." It's hanging in the house shop now. Somebody will love it. Probably.`); } });
+shop(-14, 6, -21.5, 9, 0x7fa39a, 'THE THRIFTY PELICAN', { front: -1, h: 4, bg: '#2f6f73', fg: '#fffdf6', label: () => 'Browse the art bin at The Thrifty Pelican',
+  act: () => thrifty() });
 shop(-28, -14, -21.5, 9, 0x9a9da3, 'DEFINITELY NOT A FRONT LLC', { front: -1, h: 4, bg: '#3a3a3a', fg: '#d8d2c4', awn: 0x3a3a3a, label: () => 'Knock on Definitely Not A Front LLC',
   act: () => toast(pick(['A slot opens. "We\'re closed." It is 2 PM. "We\'re always closed." The slot closes.', 'A voice says "we sell... lamps." There are no lamps.', 'Someone slides a business card under the door. It is blank on both sides.'])) });
 // far side of Coast Hwy (storefronts face you)
@@ -337,8 +341,33 @@ interact.push({ pos: new THREE.Vector3(20.6, 0, 14.2), floor: 0, r: 2.2, label: 
   act: () => toast(pick(['The code is on the receipt. You have no receipt. This is how they get you.', 'Locked. A sign says "CUSTOMERS ONLY." Charlie looks at you like he knows.'])) });
 function house(x, z, w, d, c) { box(w, 3.2, d, c, x, 1.6, z); const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .78, 2.2, 4), mat(0x6d7377)); r.rotation.y = Math.PI / 4; r.position.set(x, 4.3, z); r.castShadow = true; scene.add(r); box(1, 1.8, .1, DARKWOOD, x, .9, z + d / 2 + .03); }
 box(14.6, .04, 29, 0xa9bf7c, -20.6, .01, -1.5).castShadow = false; house(-20.6, 0, 10, 10, 0xa8cfd6);
-for (const [x1, x2] of [[-52, -36.4], [38.4, 54]]) for (const [z1, z2] of [[-26, 13], [25, 43.5], [50.5, 69.5]]) { let z = z1; while (z < z2 - 3) { const d = Math.min(rand(7, 12), z2 - z), hh = rand(3.5, 7);
-  box(x2 - x1, hh, d - .4, pick([0xf2c9a0, 0xe8dca0, 0xd9a9a0, 0xa8cfd6, 0xc9d6a8, 0xe6e0d4]), (x1 + x2) / 2, hh / 2, z + d / 2, scene); box(x2 - x1 + .2, .2, d - .2, 0xf5f0e6, (x1 + x2) / 2, hh + .1, z + d / 2, scene); z += d; } }
+// the rest of town
+function block(x1, x2, z1, z2) {
+  solid(0, x1, z1, x2, z2); const cols = Math.max(1, Math.round((x2 - x1) / 13)), rows = Math.max(1, Math.round((z2 - z1) / 13)), w = (x2 - x1) / cols, d = (z2 - z1) / rows;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const x = x1 + w * (i + .5), z = z1 + d * (j + .5), h = rand(3, 5.8);
+    box(w - .7, h, d - .7, pick([0xf2c9a0, 0xe8dca0, 0xd9a9a0, 0xa8cfd6, 0xc9d6a8, 0xe6e0d4]), x, h / 2, z); box(w - .4, .2, d - .4, 0xf5f0e6, x, h + .1, z);
+    for (const sg of [1, -1]) { box(1, 1.9, .1, DARKWOOD, x, .95, z + sg * (d / 2 - .34)); for (const dx of [-w * .28, w * .28]) box(1.6, 1, .1, 0x9fc4d6, x + dx, 1.8, z + sg * (d / 2 - .34)); } }
+}
+for (const [a, b] of [[-128, -85.5], [-74.5, -37.5], [39.5, 74.5], [85.5, 128]]) { block(a, b, -25.5, 12.5); block(a, b, 25.5, 42.5); block(a, b, 57.5, 68.5); }
+for (const [a, b] of [[-130, -111], [-92, -75], [-55, -40.5], [42.5, 55], [75, 87], [105, 130]]) block(a, b, -45, -36.5);
+shop(-75, -55, -40.5, 9, 0xf5f0e6, 'GALLERY OF QUESTIONABLE TASTE', { bg: '#111111', fg: '#ffffff', awn: 0x111111, label: () => paintings.length ? 'Sell art to the gallery 🖼️' : 'Visit the gallery (bring art to sell)', act: () => gallery() });
+shop(55, 75, -40.5, 9, 0xb7d3c0, 'DRIVE-THRU THERAPY', { bg: '#3f6f5a', fg: '#fffdf6', awn: 0x3f6f5a, label: () => 'Order some therapy (+$10 to bills)',
+  act: once('therapy', () => { tab(10); addVibes(9); dialog('Drive-Thru Therapy', pick(['"Welcome to Drive-Thru Therapy, and how does that make you feel?" ...a long pause. "Would you like to make that a combo?"', '"I\'m hearing that everybody asks you for paper towels, but nobody asks how you ARE. Please pull forward."', '"Have you tried setting a boundary? It\'s $2 extra."']), [['"...Thank you, speaker box."']]); }, '"Sir, that was a full session. Please pull forward."') });
+shop(87, 105, -40.5, 9, 0x4fa3d9, 'SUDS & RECREATION CAR WASH', { bg: '#fffdf6', fg: '#1e5fa8', awn: 0x1e5fa8, label: () => 'Wash away the evidence (+$10 to bills)', act: () => { tab(10); heat = 0; toast('Squeaky clean. Linda drives right past you. Legally, this is a different car now.'); } });
+shop(-111, -92, -40.5, 9, 0xff9fb8, 'DONUT PANIC', { bg: '#7a2f4f', fg: '#ffd9e8', awn: 0xffffff, label: () => 'Buy an emergency donut 🍩 (+$4 to bills)',
+  act: () => { if (inv.length >= 3) return toast('Hands full. The donut weeps glaze.'); inv.push('donut'); drawInv(); tab(4); toast('One donut. Rumor is that Linda from Parking Enforcement can be reasoned with, if the reason is a donut.'); } });
+ITEMS.donut = ['🍩', 'a donut', 'Donut Panic'];
+for (const sx of [-1, 1]) for (const z of [19.3, -31, 47, 73]) { box(.3, 1.3, 6.5, 0xff7a3c, sx * 130, .65, z); label('ROAD CLOSED: VIBES ONLY', sx * 129.8, 1.6, z, 6, { bg: '#ffc93c', fg: '#2b2622', rot: -sx * Math.PI / 2 }); }
+// the harbor: lighthouse and boats
+{ const L = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.2, 9, 12), mat(0xf5f5f2)); L.position.set(-123, 4.5, 86); L.castShadow = true; scene.add(L); solid(0, -125, 84, -121, 88);
+  for (const y of [2.5, 5.5]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(2.05 - y * .07, 2.12 - y * .07, 1.2, 12), mat(0xc8553d)); b.position.set(-123, y, 86); scene.add(b); }
+  const top = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.5, 12), mat(0xc8553d)); top.position.set(-123, 10.6, 86); scene.add(top); box(1.6, 1, 1.6, 0xfff1b8, -123, 9.4, 86);
+  label('HARBOR', -112, .08, 80, 8, { flat: true, rot: Math.PI, fg: '#8a6f3a' });
+  for (const [x, z] of [[-118, 98], [-108, 101], [-98, 97]]) { box(5, .9, 1.8, 0xfffdf6, x, .5, z); box(2, .8, 1.3, 0x3b6fb5, x - .5, 1.3, z); box(.1, 5, .1, DARKWOOD, x + .8, 3, z); box(1.8, 2.6, .05, pick([0xff7a59, 0xffc93c]), x + 1.8, 3.6, z); }
+  interact.push({ pos: new THREE.Vector3(-119, 0, 83), floor: 0, r: 2.6, drive: true, label: () => 'Contemplate the lighthouse', act: once('light', () => { addVibes(6); toast('You think about light, distance, and whether you left the pancake griddle on.'); }, 'You are fully contemplated for the day.') }); }
+// stunt ramps
+const RAMPS = [[60, 84, 0], [-62, 84, 0], [-80, 48.2, Math.PI / 2], [104, 46.8, 0]].map(([x, z, r]) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r; scene.add(g);
+  for (const sg of [1, -1]) { const b = box(2.6, .15, 3.6, 0xc9a66b, sg * 1.2, .5, 0, g); b.rotation.z = -sg * .4; } box(.3, .16, 3.6, 0xff5fa2, 0, 1.02, 0, g); return { x, z }; });
 // Oceanside Transit Center (across Tremont, really)
 box(56, .05, 19, 0xbdb7aa, 0, .03, 34.5).castShadow = false;
 box(22, .3, 5, 0x2f6f73, -8, 4, 40.5, scene); for (const x of [-18, -8, 2]) box(.3, 4, .3, 0xf5f0e6, x, 2, 40.5, scene);
@@ -350,16 +379,16 @@ bus(-15, 28.5); bus(12, 28.5);
 interact.push({ pos: new THREE.Vector3(-17, 0, 35), floor: 0, r: 2, label: () => 'Wait for the bus',
   act: () => toast(pick(['The 101 is "arriving." It has been "arriving" since Tuesday.', 'A man on the bench tells you his whole life story. You are now late and also his emergency contact.', 'You wait eleven seconds, feel productive, and leave.'])) });
 // the tracks + the Coaster
-box(140, .05, 4.5, 0x8a8072, 0, .03, 53.25).castShadow = false; for (const z of [52.6, 53.9]) box(140, .12, .12, 0x9a9a9a, 0, .1, z);
-for (let x = -68; x < 70; x += 2.5) box(.4, .06, 2.2, 0x5b4030, x, .06, 53.25).castShadow = false;
+box(280, .05, 4.5, 0x8a8072, 0, .03, 53.25).castShadow = false; for (const z of [52.6, 53.9]) box(280, .12, .12, 0x9a9a9a, 0, .1, z);
+for (let x = -138; x < 140; x += 2.5) box(.4, .06, 2.2, 0x5b4030, x, .06, 53.25).castShadow = false;
 const train = new THREE.Group(); train.position.set(-200, 0, 53.25); scene.add(train);
 for (let i = 0; i < 4; i++) { box(16, 3.2, 2.6, 0xf5f5f2, i * 16.6 - 25, 2.1, 0, train); box(16.02, .8, 2.62, i ? 0x2f8f9f : 0x1e3a8a, i * 16.6 - 25, 1.2, 0, train); box(14, .8, 2.64, 0x33475b, i * 16.6 - 25, 2.7, 0, train); }
 let trainT = 25, trainOn = false, trainWarned = false;
 // the beach
-box(140, .1, 17.6, 0xecd9a5, 0, .02, 84.6).castShadow = false;
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(260, 160), new THREE.MeshLambertMaterial({ color: 0x2fa3b8, transparent: true, opacity: .88 }));
+box(280, .1, 17.6, 0xecd9a5, 0, .02, 84.6).castShadow = false;
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 160), new THREE.MeshLambertMaterial({ color: 0x2fa3b8, transparent: true, opacity: .88 }));
 sea.rotation.x = -Math.PI / 2; sea.position.set(0, .09, 173); scene.add(sea);
-box(140, .03, 1.2, 0xf7fbfb, 0, .1, 93.4).castShadow = false;
+box(280, .03, 1.2, 0xf7fbfb, 0, .1, 93.4).castShadow = false;
 const waves = [0, 1, 2].map(i => { const w = box(84, .9, 1.8, 0x8fdbe6, 1, .25, 104 + i * 13, scene); box(84, .25, .7, 0xffffff, 0, .45, -.5, w); w.castShadow = false; return w; });
 box(3, .25, 62, WOOD, -31, 2.4, 111); for (let z = 82; z <= 142; z += 4) for (const x of [-32.2, -29.8]) box(.3, 2.5, .3, DARKWOOD, x, 1.2, z);
 label('PIER', -31, 2.56, 86, 4, { flat: true, rot: Math.PI, fg: '#fffdf6' });
@@ -368,6 +397,7 @@ for (const [x, z, c] of [[-12, 86, 0xff7a59], [6, 89, 0xffc93c], [24, 87, 0x5fb3
   const u = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), mat(c)); u.position.set(x, 2, z); u.castShadow = true; scene.add(u); box(1.8, .04, .9, c, x + .4, .1, z + 1.1); }
 box(2.6, .1, .1, DARKWOOD, 0, 1.1, 79); box(.1, 1.1, .1, DARKWOOD, -1.2, .55, 79); box(.1, 1.1, .1, DARKWOOD, 1.2, .55, 79);
 [0xff7a59, 0xffc93c, 0x5fb3a8, 0x9b72cf, 0xff5fa2].forEach((c, i) => { const b = box(.45, 2.1, .08, c, -1 + i * .5, 1.05, 78.8); b.rotation.x = -.18; });
+solid(0, -1.4, 78.4, 1.4, 79.3); solid(0, 12.8, 80.8, 15.2, 83.2);
 label('THE STRAND', 12, .08, 77.5, 8, { flat: true, rot: Math.PI, fg: '#b59a5a' });
 
 // ------------------------------------------------------------ characters
@@ -586,6 +616,7 @@ function toast(msg) {
   while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
   setTimeout(() => d.remove(), 4200);
 }
+let driving = null, job = null, heat = 0;
 let actx;
 function sfx(f, dur, type = 'triangle') {
   if (!actx) return; const o = actx.createOscillator(), g = actx.createGain();
@@ -638,20 +669,64 @@ function artistAct(a) {
       ['"Rent is rent, my friend."', () => {
         if (Math.random() < a.mood / 100 + .3) { const d = a.due; a.due = 0; a.mood -= 15; addCash(d); stats.rent++; toast(`${a.n} sighs and hands over $${d}.`); }
         else { a.snooze = 40; addVibes(-3); a.mood -= 5; toast(`${a.n} "has to take this call." Their phone is a banana. Try again later.`); } }],
-      ['"...Can you pay in art?"', () => {
-        if (paintings.length >= 8) return toast('The shop walls are full. Even the bathroom has a triptych.');
-        const t = pick(TITLES); a.due = 0; addVibes(2); hangPainting(t, a.shirt);
-        ok(who, `"DEAL." You are now the owner of "${t}." It's hanging in the shop. Maybe someone will buy it.`); }],
+      ['"...Can you pay in art?" (you pick the piece)', () => artOffer(a, who)],
     ]);
   }
   ok(who, pick(a.chat));
 }
-function hangPainting(title, color) {
-  const i = paintings.length, tex = canvasTex(64, 64, g => { g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 64, 64);
-    for (let k = 0; k < 9; k++) { g.fillStyle = `hsl(${rand(0, 360)},70%,${rand(40, 70)}%)`; g.beginPath(); g.arc(rand(8, 56), rand(8, 56), rand(4, 16), 0, 7); g.fill(); } });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(.06, .8, .8), [mat(color), new THREE.MeshLambertMaterial({ map: tex }), mat(color), mat(color), mat(color), mat(color)]);
-  m.rotation.z = -.5; m.position.set(-7.75, .5, 2.2 + i * .45 + (i > 3 ? .3 : 0)); G.add(m);   // leaned against the west wall so it shows in cutaway
-  paintings.push({ title, mesh: m, price: Math.round(rand(4, 40)) * 10 });
+// ---- the art hustle: take art as rent, then hold it, haggle, swap it, or drive it across town
+const GENRES = { gull: ['🐦', 'seagulls'], boat: ['⛵', 'boats'], blob: ['🌀', 'abstract blobs'], face: ['🤡', 'unsettling portraits'], food: ['🌮', 'food'] };
+const ART = { gull: ['Untitled (Seagull, Weeping)', 'Gull With a Pearl Earring', 'The Last Fry', 'Nighthawks But Gulls'], boat: ['Sad Boat (Signed "Dennis")', 'Pier Pressure', 'Boat, Allegedly', 'Low Tide, High Anxiety'],
+  blob: ['Marine Layer No. 47', 'Tremont Street, But Emotional', 'Blue Thing', 'What the Wi-Fi Looks Like'], face: ['Clown, Disappointed', 'Portrait of Ryder Asking for Rent', 'Mystery Aunt in Oil', 'Self-Portrait as a Parking Ticket'],
+  food: ['Burrito, Deconstructed', 'Still Life With Unpaid Invoice', 'Study of My Roommate\'s Dishes', 'Naan Descending a Staircase'] };
+let hot = 'boat', cold = 'face', collector = null, collectorT = 25;
+function makeArt(base, g = pick(Object.keys(ART)), title) { const used = paintings.map(p => p.title), free = ART[g].filter(t => !used.includes(t));
+  return { g, title: title || pick(free.length ? free : ART[g]), base, lo: Math.round(base * rand(.45, .85) / 5) * 5, hi: Math.round(base * rand(1.15, 1.8) / 5) * 5 }; }
+const artValue = p => Math.max(5, Math.round(p.base * (p.g === hot ? 1.8 : p.g === cold ? .55 : 1)));
+const artName = p => `${GENRES[p.g][0]} "${p.title}"`, artEst = p => `est. $${p.lo}–$${p.hi}${p.g === hot ? ', HOT 🔥' : p.g === cold ? ', cold 🧊' : ''}`;
+function layoutArt() { paintings.forEach((p, i) => p.mesh.position.set(-7.75, .5, 2.2 + i * .42)); }
+function hangArt(p) {
+  if (paintings.length >= 8) { const v = Math.round(artValue(p) * .5); addCash(v); toast(`The walls are full, so you flipped ${artName(p)} on the sidewalk for $${v}.`); return; }
+  const tex = canvasTex(96, 96, g => { g.fillStyle = `hsl(${rand(0, 360)},65%,78%)`; g.fillRect(0, 0, 96, 96);
+    for (let k = 0; k < 7; k++) { g.fillStyle = `hsla(${rand(0, 360)},70%,${rand(40, 70)}%,.8)`; g.beginPath(); g.arc(rand(8, 88), rand(8, 88), rand(6, 22), 0, 7); g.fill(); }
+    if (p.g !== 'blob') { g.font = '52px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(GENRES[p.g][0], 48, 52); } });
+  const f = mat(0x3a2a1a), m = new THREE.Mesh(new THREE.BoxGeometry(.06, .8, .8), [new THREE.MeshLambertMaterial({ map: tex }), f, f, f, f, f]);
+  m.rotation.z = .3; G.add(m); p.mesh = m; paintings.push(p); layoutArt();
+}
+function dropArt(p) { G.remove(p.mesh); paintings.splice(paintings.indexOf(p), 1); layoutArt(); }
+function sellArt(p, v) { dropArt(p); addCash(v); stats.sold++; }
+function artOffer(a, who) {
+  const opts = [0, 1].map(() => makeArt(a.due * rand(.35, 2.4))); if (opts[0].title === opts[1].title) opts[1] = makeArt(a.due * rand(.35, 2.4), hot);
+  dialog(who, `"For $${a.due}? I can part with ONE of these." (Collectors want ${GENRES[hot][1]} ${GENRES[hot][0]} today. Nobody wants ${GENRES[cold][1]} ${GENRES[cold][0]}.)`, [
+    ...opts.map(p => [`Take ${artName(p)} (${artEst(p)})`, () => { a.due = 0; addVibes(2); stats.rent++; hangArt(p); toast(`${artName(p)} is yours. Wait for a collector, or drive it to the gallery on Coast Hwy.`); }]),
+    ['"Actually, I\'ll wait for cash."', () => { a.snooze = 30; }]]);
+}
+function gallery() {
+  if (!paintings.length) return ok('Gallery of Questionable Taste', '"Come back when you have something to show me. Preferably something my accountant won\'t understand."');
+  const list = [...paintings].sort((a, b) => artValue(b) - artValue(a)).slice(0, 4);
+  dialog('Gallery of Questionable Taste', `"Darling. Right now it's ALL about ${GENRES[hot][1]}. We are finished with ${GENRES[cold][1]}." Fair, firm prices. Which one goes?`,
+    [...list.map(p => [`Sell ${artName(p)} for $${artValue(p)}`, () => { const v = artValue(p); sellArt(p, v); toast(`🖼️ Sold for $${v}. They hung it upside down immediately.`); }]), ['Hold everything. Prices move every day.']]);
+}
+function thrifty() {
+  const mystery = () => makeArt(Math.random() < .18 ? rand(180, 420) : rand(8, 70)), low = [...paintings].sort((a, b) => a.hi - b.hi)[0], c = [];
+  if (paintings.length < 8) c.push(['Buy a mystery piece (+$15 to bills)', () => { tab(15); const p = mystery(); hangArt(p); toast(`You bought ${artName(p)}. Real value: unknown. Smell: known.`); }]);
+  if (low) c.push([`Swap ${artName(low)} for a mystery piece`, () => { dropArt(low); const p = mystery(); hangArt(p); toast(`Swapped for ${artName(p)}. The pelican at the register winks.`); }]);
+  dialog('The Thrifty Pelican', '"Most of it is junk. Once in a while it\'s a lost masterpiece. I can\'t tell. I\'m a pelican."', [...c, ['Just browsing']]);
+}
+interact.push({ pos: new THREE.Vector3(-6.9, 0, 3.6), floor: 0, r: 1.3, label: () => paintings.length ? `Look over your art (${paintings.length}/8)` : null,
+  act: () => ok('Your art wall', paintings.map(p => `${artName(p)}: ${artEst(p)}`).join('  •  ')) });
+function spawnCollector() {
+  const obj = makePerson({ shirt: 0x1c1c1c, pants: 0x1c1c1c, hair: 0xe8e8e8, skin: 0xf2cfae, prop: g => { box(.5, .1, .1, 0xc8553d, 0, 1.78, .22, g); box(.7, .14, .42, 0xc8553d, 0, 1.52, 0, g); } });
+  addBubble(obj); const w = collector = new Walker(obj, pick(['streetW', 'streetE']), 3.6); w.goTo('shopW'); w.wait = 50; w.p = paintings.filter(p => p.g === hot)[0] || pick(paintings);
+  w.go = () => { w.done = true; obj.userData.setBubble(null); w.goTo('streetW'); };
+  w.inter = { pos: obj.position, floor: 0, r: 2.2, pri: 2, label: () => !w.done && paintings.includes(w.p) ? 'Deal with the art collector 🖼️' : null, act: () => {
+    const p = w.p, offer = Math.round(artValue(p) * rand(.65, 1.25)), swap = makeArt(artValue(p) * rand(.5, 1.9)), sell = v => { sellArt(p, v); w.go(); toast(`🖼️ Sold ${artName(p)} for $${v}!`); };
+    dialog('Art collector with very small glasses', `"This ${artName(p)}. It speaks to me. It says... $${offer}." (Your estimate: $${p.lo}–$${p.hi}.)`, [
+      [`Sell it for $${offer}`, () => sell(offer)],
+      ['Haggle: "It has a waiting list."', () => { if (Math.random() < .58) { const v = Math.round(offer * 1.4); dialog('Art collector', `A long, terrible silence. "...$${v}. You are a monster."`, [[`Take the $${v}`, () => sell(v)], ['Hold it anyway', w.go]]); } else { w.go(); toast('"A waiting list? How gauche." The collector leaves in a swirl of linen.'); } }],
+      [`Swap for their ${artName(swap)} (${artEst(swap)})`, () => { dropArt(p); hangArt(swap); w.go(); toast(`Swapped! You now own ${artName(swap)}. Was that smart? Nobody knows. That's art.`); }],
+      ['Hold. It might be worth more tomorrow.', w.go]]); } };
+  interact.push(w.inter);
 }
 
 // troublemakers
@@ -660,7 +735,7 @@ function spawnTrouble() {
   const obj = def.model === 'gull' ? makeGull() : def.model === 'raccoon' ? makeRaccoon() : makePerson({ ...def.look, skin: pick([0xe8b88f, 0xc68a5e, 0xf2cfae]) });
   addBubble(obj, def.model ? 1.7 : 2.7);
   const w = new Walker(obj, pick(['streetW', 'streetE']), def.model ? 3.4 : 2.6); w.def = def; w.target = pick(def.at); w.mode = 'arriving'; w.goTo(w.target);
-  w.inter = { pos: obj.position, floor: 0, r: 2, label: () => w.mode === 'trouble' ? `Deal with ${def.n}` : null,
+  w.inter = { pos: obj.position, floor: 0, r: 2, pri: 2, label: () => w.mode === 'trouble' ? `Deal with ${def.n}` : null,
     act: () => dialog(def.n, def.line, def.opts.map(o => [o[0], () => ok(def.n, o[1], () => { w.mode = 'leaving'; obj.userData.setBubble(null); w.goTo(pick(['streetW', 'streetE'])); addVibes(6); stats.trouble++; if (Math.random() < .35) { addCash(20); toast('They tipped $20 on the way out?!'); } })])) };
   interact.push(w.inter); troubles.push(w);
 }
@@ -694,10 +769,13 @@ function startDay() {
   isParty = day % 4 === 0; event = isParty ? PARTY : EVENTS[(day - 1 - Math.floor(day / 4)) % EVENTS.length];
   if (day % 4 === 1) { partyDone = 0; partyLeft = []; djBooked = false; }
   if (!isParty) partyLeft.push(...PARTY_TASKS[day % 4 - 1]); else partyLeft = [];
-  daily = {}; showPartyTasks(); umdcDue += 120; surfCount = 0; riding = null; player.board = false;
+  daily = {}; hot = pick(Object.keys(GENRES)); cold = pick(Object.keys(GENRES).filter(g => g !== hot)); collectorT = 25;
+  paintings.forEach(p => { const k = rand(.75, 1.45); p.base *= k; p.lo = Math.round(p.lo * k / 5) * 5; p.hi = Math.round(p.hi * k / 5) * 5; });
+  if (collector) { scene.remove(collector.obj); interact.splice(interact.indexOf(collector.inter), 1); collector = null; }
+  resetTown(); showPartyTasks(); umdcDue += 120; surfCount = 0; riding = null; player.board = false;
   booth.visible = false;
   if (brandon.dj) { brandon.dj = false; brandon.floor = 1; U.add(brandon.obj); brandon.obj.position.set(brandon.x, 0, brandon.z); }
-  stats = { cash: 0, needs: 0, missed: 0, trouble: 0, rent: 0, sold: 0, waves: 0 };
+  stats = { cash: 0, needs: 0, missed: 0, trouble: 0, rent: 0, sold: 0, waves: 0, jobs: 0 };
   needTimer = 6; troubleTimer = day === 1 ? 26 : 14; guestTimer = 3; prepShown = eventOn = eventHit = eventOver = false; clearPrep();
   [...guests].forEach(g => removeWalker(g, guests)); [...troubles].forEach(t => removeWalker(t, troubles));
   ARTISTS.forEach(a => { a.due += a.rent; a.need = null; a.snooze = 0; a.mood = clamp(a.mood, 45, 80); a.obj.userData.setBubble(null); });
@@ -720,10 +798,11 @@ function endDay() {
     <li>Artists helped: <b>${stats.needs}</b> · left hanging: <b>${stats.missed}</b></li>
     <li>Studio money collected from <b>${stats.rent}</b> of ${ARTISTS.length + 1} tenants</li>
     <li>Troublemakers handled: <b>${stats.trouble}</b></li>
-    <li>Paintings sold: <b>${stats.sold}</b> · Waves ridden: <b>${stats.waves}</b></li>
+    <li>Paintings sold: <b>${stats.sold}</b> · Waves ridden: <b>${stats.waves}</b> · Jobs done: <b>${stats.jobs}</b></li>
     <li>${event.n}: <b>${isParty ? (partyScore >= 8 ? 'LEGENDARY. People will lie about having been there.' : partyScore >= 5 ? 'a great night. Somebody cried, in a good way.' : partyScore >= 2 ? 'fine! It was fine. There were tacos.' : 'mostly just you, Charlie, and one speaker.') + ` (${partyScore}/9)` : eventHit ? 'a legendary night' : 'a little awkward, honestly'}</b></li>
     <li>House bank, all time: <b>$${bank}</b> · Vibes: <b>${Math.round(vibes)}%</b></li></ul>`;
   $('nextbtn').textContent = over ? 'Try again' : `Start day ${day + 1}`;
+  if (over) { try { localStorage.removeItem('deartmrw'); } catch { } } else save();
   $('summary').style.display = 'flex'; $('hud').style.display = 'none';
   $('nextbtn').onclick = () => { $('summary').style.display = 'none';
     if (over) { day = 1; vibes = 70; bank = 0; umdcDue = 0; stock.towels = stock.cord = stock.paint = 3; ARTISTS.forEach(a => { a.due = 0; a.mood = 60; }); paintings.forEach(p => G.remove(p.mesh)); paintings.length = 0; } else day++;
@@ -735,26 +814,43 @@ function gameOver() { endDay(); }
 const keys = {};
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
-  if (state === 'dialog') { if ('123'.includes(k)) choose(+k - 1); else if ((k === 'e' || k === 'enter' || k === ' ') && dlgChoices.length === 1) choose(0); return; }
+  if (state === 'dialog') { if ('123456'.includes(k)) choose(+k - 1); else if ((k === 'e' || k === 'enter' || k === ' ') && dlgChoices.length === 1) choose(0); return; }
   if (state !== 'play') return;
-  if (k === 'e' || k === ' ' || k === 'enter') doInteract();
-  if (k === 'q' && inv.includes('coffee')) { inv.splice(inv.indexOf('coffee'), 1); drawInv(); player.boost = 12; sfx(300, .2, 'sawtooth');
-    toast(pick(['Ryder drinks the coffee. ZOOM. (It was technically for an artist.)', 'Caffeinated. The clipboard trembles with purpose.'])); }
-  if ([' ', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
+  if (e.repeat) return;
+  if (k === 'e' || k === 'enter' || (k === ' ' && !driving)) doInteract();
+  if (k === 'f') { if (driving) exitCar(); else { const v = nearCar(); if (v) enterCar(v); } }
+  if (k === 'h' && driving) honk();
+  if (k === 'x' && job) quitJob();
+  if (k === 'q') drinkCoffee();
 });
+function drinkCoffee() {
+  if (inv.includes('coffee')) { inv.splice(inv.indexOf('coffee'), 1); drawInv(); player.boost = 12; sfx(300, .2, 'sawtooth');
+    toast(pick(['Ryder drinks the coffee. ZOOM. (It was technically for an artist.)', 'Caffeinated. The clipboard trembles with purpose.'])); }
+}
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 let current = null;
-function doInteract() { if (current) current.act(); }
+function doInteract() { if (current) current.act(); else if (driving) exitCar(); }
 // touch
 const joy = { x: 0, z: 0 };
-{ const j = $('joy'), st = $('stick');
-  const mv = e => { const r = j.getBoundingClientRect(), t = e.touches[0]; let dx = (t.clientX - r.left - 60) / 50, dz = (t.clientY - r.top - 60) / 50;
-    const d = Math.hypot(dx, dz); if (d > 1) { dx /= d; dz /= d; } joy.x = dx; joy.z = dz; st.style.transform = `translate(${dx * 35}px,${dz * 35}px)`; e.preventDefault(); };
-  j.addEventListener('touchstart', mv, { passive: false }); j.addEventListener('touchmove', mv, { passive: false });
-  j.addEventListener('touchend', () => { joy.x = joy.z = 0; st.style.transform = ''; });
-  $('actbtn').addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') doInteract(); }, { passive: false });
+{ const j = $('joy'), st = $('stick'); let ox = 0, oy = 0;
+  const mv = e => { e.preventDefault(); const t = e.targetTouches[0]; let dx = (t.clientX - ox) / 46, dz = (t.clientY - oy) / 46;
+    const d = Math.hypot(dx, dz); if (d > 1) { dx /= d; dz /= d; } joy.x = dx; joy.z = dz; st.style.transform = `translate(${dx * 34}px,${dz * 34}px)`; };
+  j.addEventListener('touchstart', e => { const r = $('ring').getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; mv(e); }, { passive: false }); j.addEventListener('touchmove', mv, { passive: false });
+  const up = () => { joy.x = joy.z = 0; st.style.transform = ''; }; j.addEventListener('touchend', up); j.addEventListener('touchcancel', up); addEventListener('blur', up);
+  const tap = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play') f(); });
+  tap('actbtn', doInteract); tap('prompt', doInteract); tap('hornbtn', honk); tap('exitbtn', () => driving && exitCar()); tap('job', () => job && quitJob());
+  tap('driftbtn', () => keys[' '] = true); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('driftbtn').addEventListener(ev, () => keys[' '] = false);
+  for (let i = 0; i < 3; i++) tap('s' + i, () => inv[i] === 'coffee' && drinkCoffee());
+  $('tasks').addEventListener('pointerdown', () => { $('tasks').classList.toggle('open'); });
+  for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => e.preventDefault());
+  const wake = () => actx && actx.state !== 'running' && actx.resume(); addEventListener('touchend', wake); document.addEventListener('visibilitychange', wake);
 }
-$('startbtn').onclick = () => { $('menu').style.display = 'none'; try { actx = new (window.AudioContext || window.webkitAudioContext)(); startMusic(); } catch { } startDay(); };
+const begin = saved => { $('menu').style.display = 'none'; if (saved) restore(saved); try { actx = new (window.AudioContext || window.webkitAudioContext)(); startMusic(); } catch { } startDay(); };
+$('startbtn').onclick = () => begin();
+{ let sv; try { sv = JSON.parse(localStorage.getItem('deartmrw')); } catch { } if (sv && sv.day) { const b = $('contbtn'); b.style.display = ''; b.textContent = `Continue day ${sv.day}`; b.onclick = () => begin(sv); } }
+function save() { try { localStorage.setItem('deartmrw', JSON.stringify({ day: day + 1, vibes, bank, umdcDue, partyDone, djBooked, stock, jobsDone, left: partyLeft.map(t => t.l), art: paintings.map(({ mesh, ...p }) => p), who: ARTISTS.map(a => [a.due, a.mood]) })); } catch { } }
+function restore(v) { ({ day, vibes, bank, umdcDue, partyDone, djBooked, jobsDone } = v); Object.assign(stock, v.stock); partyLeft = PARTY_TASKS.flat().filter(t => v.left.includes(t.l)); v.art.forEach(hangArt); ARTISTS.forEach((a, i) => [a.due, a.mood] = v.who[i]); }
 
 // ------------------------------------------------------------ surf + music
 const catchable = () => player.board && !riding && player.z > 94.5 ? waves.find(w => Math.abs(w.position.z - .6 - player.z) < 1.6) : null;
@@ -775,7 +871,7 @@ function startMusic() {
     if (s % 4 === 2) note(7000, .03, 'square', .04);
     if (s % 8 === 4) note(190, .1, 'triangle', .2, 120);
     if ([0, 3, 6].includes(s % 8)) note(BASS[Math.floor(s / 16)], .2, 'sawtooth', .14);
-    if (Math.random() < .55) note(pick(SCALE) * (Math.random() < .2 ? 2 : 1), .25, 'triangle', .09);
+    if (Math.random() < .55) note(pick(driving ? driving.radio.s : SCALE) * (Math.random() < .2 ? 2 : 1), .25, 'triangle', .09);
   }, 125);
 }
 function updateMusic() {
@@ -783,9 +879,168 @@ function updateMusic() {
   if (state === 'play' || state === 'dialog') {
     if (brandon.dj) v = clamp(1.2 - Math.hypot(player.x - b.x, player.z - b.z) / 30, .15, 1);
     else if (player.floor === 1) v = clamp(1.1 - Math.hypot(player.x - b.x, player.z - b.z) / 11, .12, 1) * .8;
+    else if (driving) v = .55;
     else if (Math.abs(player.x) < 8 && Math.abs(player.z) < 6) v = .1;
   }
   musicVol = v; musicGain.gain.setTargetAtTime(v, actx.currentTime, .15);
+}
+
+// ------------------------------------------------------------ driving
+const STATIONS = [{ n: 'KELP 101.7, all whales, all the time', s: [110, 146.8, 164.8, 220, 246.9, 293.7] }, { n: 'Radio Mañana, surf cumbia', s: [329.6, 392, 440, 493.9, 587.3, 659.3] }, { n: 'The Marine Layer 88.3, slow and foggy', s: [220, 277.2, 329.6, 415.3, 440, 554.4] }];
+function parkCollider(v) {
+  if (v.col) { const i = colliders[0].indexOf(v.col); if (i >= 0) colliders[0].splice(i, 1); v.col = null; }
+  if (v === driving) return; const sn = Math.abs(Math.sin(v.h)), cs = Math.abs(Math.cos(v.h)), hx = sn * v.len / 2 + cs * v.w / 2, hz = cs * v.len / 2 + sn * v.w / 2;
+  v.col = { x1: v.x - hx, x2: v.x + hx, z1: v.z - hz, z2: v.z + hz }; colliders[0].push(v.col);
+}
+function placeCar(v) { v.obj.position.set(v.x, v.y, v.z); v.obj.rotation.set(0, v.h - Math.PI / 2, v.y > 0 ? clamp(v.vy * .05, -.3, .3) : 0, 'YXZ'); }
+const nearCar = () => player.floor ? null : vehicles.find(v => Math.hypot(v.x - player.x, v.z - player.z) < v.len / 2 + 1.4);
+vehicles.forEach(v => { parkCollider(v); interact.push({ pos: v.obj.position, floor: 0, r: v.len / 2 + 1.4, label: () => driving || riding ? null : `Drive ${v.n} 🔑`, act: () => enterCar(v) }); });
+let engine = null, lastHi = '';
+function enterCar(v) {
+  driving = v; parkCollider(v); player.board = false; ryder.visible = false; v.radio = pick(STATIONS); document.body.classList.add('driving');
+  if (lastHi !== v.n) toast(v.hi); lastHi = v.n; toast(`📻 ${v.radio.n}`); sfx(90, .4, 'sawtooth');
+  if (actx && !engine) { const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = 0; o.connect(f).connect(g).connect(actx.destination); o.start(); engine = { o, g }; }
+}
+function exitCar(force) {
+  const v = driving; if (!v) return; if (!force && (Math.hypot(v.vx, v.vz) > 7 || v.y > 0)) return toast('Slow down first. Ryder has a bad knee.');
+  v.vx = v.vz = 0; driving = null; parkCollider(v); ryder.visible = true; document.body.classList.remove('driving');
+  if (engine) engine.g.gain.setTargetAtTime(0, actx.currentTime, .05);
+  let best = null, bd = 9; for (const sg of [1, -1]) { const q = { x: v.x + Math.cos(v.h) * sg * (v.w / 2 + .75), z: v.z - Math.sin(v.h) * sg * (v.w / 2 + .75) }, a = q.x, b = q.z; collide(q, .36, colliders[0]); const d = Math.hypot(q.x - a, q.z - b); if (d < bd) { bd = d; best = q; } }
+  player.x = best.x; player.z = best.z; player.floor = 0;
+}
+function honk() { sfx(392, .35, 'square'); sfx(494, .35, 'square'); for (const q of traffic) if (Math.hypot(q.x - player.x, q.z - player.z) < 14) q.hurry = 3; if (Math.random() < .25) toast(pick(['A pedestrian honks back. With their mouth.', 'Somewhere, a goose considers this a challenge.', 'You honk. Oceanside honks back.'])); }
+let bumpCool = 0;
+function bump(power, what) {
+  sfx(110, .18, 'square'); if (job) job.bumps++; if (bumpCool > 0) return; bumpCool = 1.5; heat = Math.min(3, heat + (what ? .7 : .35)); addVibes(-1);
+  toast(what || pick(['That was load-bearing.', 'The insurance card is in the glovebox. The glovebox is held shut with yarn.', 'A small, expensive sound.', 'That wall came out of nowhere. In 1926.', 'You add character to the vehicle.']));
+}
+function updateCar(dt) {
+  const c = driving; let st = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), th = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+  if (joy.x || joy.z) { st += joy.x * 1.1; th = joy.z > .5 ? -1 : Math.max(-joy.z, Math.abs(joy.x) * .6); }
+  st = clamp(st, -1, 1); th = clamp(th, -1, 1); const hand = keys[' '], sand = c.z > 76.5, max = c.max * (sand ? .8 : 1); bumpCool -= dt;
+  let fx = Math.sin(c.h), fz = Math.cos(c.h), f = c.vx * fx + c.vz * fz;
+  if (c.y <= 0) {
+    c.h -= st * 2.3 * clamp(f / 7, -1, 1) * (hand ? 1.45 : 1) * (1 - .4 * Math.min(1, Math.abs(f) / c.max)) * c.turn * dt;
+    fx = Math.sin(c.h); fz = Math.cos(c.h); f = c.vx * fx + c.vz * fz; let sd = c.vx * fz - c.vz * fx;
+    f += th * (th < 0 && f > 0 ? 26 : c.acc) * dt; f *= Math.exp(-dt * (th ? .15 : 1) - (hand ? dt * .8 : 0)); if (f > max) f += (max - f) * Math.min(1, dt * 4); f = Math.max(-7, f);
+    sd *= Math.exp(-dt * (hand ? 1.2 : sand ? 2.2 : c.grip)); c.vx = fx * f + fz * sd; c.vz = fz * f - fx * sd;
+    if (Math.abs(f) > 9) for (const r of RAMPS) if (Math.hypot(r.x - c.x, r.z - c.z) < 2.6) { c.vy = Math.min(9.5, Math.abs(f) * .46); c.y = .02; c.air = 0; sfx(300, .3); }
+  } else {
+    c.vy -= 13 * dt; c.y += c.vy * dt; c.air += dt;
+    if (c.y <= 0) { c.y = 0; c.vy = 0; sfx(80, .25, 'square'); if (job) job.jumps = (job.jumps || 0) + 1; addVibes(1); toast(`🛫 ${c.air.toFixed(1)}s of airtime. ${pick(['Everything in the glovebox is now in the back.', 'Guigo felt that from across town.', 'The suspension has filed a complaint.', 'You briefly understood seagulls.'])}`); }
+  }
+  for (let i = 0; i < 3; i++) {
+    c.x += c.vx * dt / 3; c.z += c.vz * dt / 3;
+    for (const sg of [1, -1]) { const q = { x: c.x + fx * sg * c.len * .29, z: c.z + fz * sg * c.len * .29 }, a = q.x, b = q.z; collide(q, c.w / 2 + .05, colliders[0]);
+      const dx = q.x - a, dz = q.z - b, d = Math.hypot(dx, dz); if (d > 1e-5) { c.x += dx; c.z += dz; const nx = dx / d, nz = dz / d, vn = c.vx * nx + c.vz * nz; if (vn < 0) { c.vx -= nx * vn * 1.25; c.vz -= nz * vn * 1.25; if (vn < -6) bump(-vn); } } }
+  }
+  if (c.z > 91) { c.z = 91; c.vz = Math.min(0, c.vz); if (bumpCool <= 0) { bumpCool = 3; toast(`${c.n[0].toUpperCase() + c.n.slice(1)} is not, technically, a boat.`); } }
+  if (Math.abs(c.x) > 127) { c.x = clamp(c.x, -127, 127); c.vx = 0; } if (c.z < -33.6) { c.z = -33.6; c.vz = Math.max(0, c.vz); }
+  // other cars
+  if (c.y < 1.2) for (const q of traffic) { const dx = c.x - q.x, dz = c.z - q.z; if (Math.abs(dx) < 3.6 && Math.abs(dz) < 1.9) { const sp = Math.hypot(c.vx, c.vz); if (Math.abs(dx) / 3.6 > Math.abs(dz) / 1.9) { const o = 3.6 - Math.abs(dx), g = Math.sign(dx) || 1; q.x -= g * (o * .8 + .02); c.x += g * o * .2; q.z += (dz > 0 ? -1 : 1) * o * .9; c.vx *= .72; } else { const o = 1.9 - Math.abs(dz), g = Math.sign(dz) || 1; q.z -= g * (o * .8 + .02); c.z += g * o * .2; c.vz *= .6; } q.z = clamp(q.z, q.z0 - 3, q.z0 + 3); q.stop = 1.2;
+    if (sp > 4) bump(sp, pick(['That was a Prius. A very long post is being written about you.', '"I JUST had it detailed!"', 'You exchange insurance, numbers, and a recipe for ceviche.'])); } }
+  // people leap out of the way (nobody gets hurt in this town, only offended)
+  const sp = Math.hypot(c.vx, c.vz); if (sp > 5 && c.y < 1) for (const o of townsfolk()) { const dx = o.position.x - c.x, dz = o.position.z - c.z; if (dx * dx + dz * dz < 7 && !(o.userData.dodge > 0)) { const sg = dx * fz - dz * fx > 0 ? 1 : -1; o.userData.dodge = .55; o.userData.dvx = fz * sg * 6; o.userData.dvz = -fx * sg * 6; heat = Math.min(3, heat + .45); sfx(900, .12);
+    toast(pick(['"HEY! I\'m WALKING to YOGA here!"', '"Nice driving, Ryder!" (They know your name.)', 'They dive behind a kombucha. Unharmed. Furious.', '"I\'m telling the house manager!" "...I AM the house manager."'])); } }
+  player.x = c.x; player.z = c.z; player.y = c.y; player.floor = 0; placeCar(c);
+  if (engine) { engine.o.frequency.setTargetAtTime(38 + Math.abs(f) * 5, actx.currentTime, .06); engine.g.gain.setTargetAtTime(.035 + Math.abs(th) * .02, actx.currentTime, .08); }
+}
+
+// ------------------------------------------------------------ town life
+const traffic = [[-110, 21.5, 1, 8], [40, 21.5, 1, 7], [-60, -28.9, 1, 9], [60, -28.9, 1, 8], [0, -33, -1, 9], [100, -33, -1, 8], [-40, 74.5, 1, 7], [70, 71.6, -1, 8]].map(([x, z, dir, v], i) => {
+  const g = new THREE.Group(), c = [0xd9603b, 0x5fb3a8, 0xe2a93b, 0x8e6bbf, 0x3b6fb5, 0xf2f2f2, 0x6fbf73, 0x444a55][i]; box(4, .7, 1.75, c, 0, .75, 0, g); box(2.2, .6, 1.6, 0x9fc4d6, -.2, 1.4, 0, g); box(2, .1, 1.62, c, -.2, 1.74, 0, g); wheels(g, [1.2, -1.2], .36, .8); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g); return { obj: g, x, z, z0: z, dir, v, s: v, stop: 0, hurry: 0 }; });
+const peds = [[-60, 24.2], [50, 24.2], [100, 24.2], [-100, -26.4], [0, -35.3], [60, -26.4], [-50, 77.2], [40, 77.2], [90, 14.2]].map(([x, z], i) => { const obj = makePerson({ shirt: pick([0xff7a59, 0x5fb3a8, 0xffc93c, 0x9b72cf, 0xf2f2f2]), hair: pick([0x2b1a12, 0xd9a05b, 0x111111, 0xc8553d]), skin: pick([0xe8b88f, 0xc68a5e, 0x8d5a3b, 0xf2cfae]) }); obj.position.set(x, 0, z); scene.add(obj); return { obj, z, dir: i % 2 ? 1 : -1, v: rand(1.3, 2.2) }; });
+const townsfolk = () => [...guests, ...regulars, ...troubles, ...peds].map(w => w.obj);
+// Linda from Parking Enforcement
+const linda = { on: false, x: 0, z: 0, v: 0, obj: new THREE.Group() };
+{ const g = linda.obj; box(2.4, .5, 1.3, 0xf5f5f2, 0, .55, 0, g); box(2.2, .1, 1.4, 0x2f6f73, -.1, 2, 0, g); for (const x of [-1, .8]) for (const z of [-.6, .6]) box(.07, 1.2, .07, 0x888888, x, 1.4, z, g); box(.45, .7, .5, 0x3a4a7a, -.2, 1.1, 0, g); box(.36, .36, .36, 0xe8b88f, -.2, 1.6, 0, g); box(.4, .14, .4, 0x3a4a7a, -.2, 1.84, 0, g); linda.lt = box(.4, .2, .3, 0xff9a1e, 0, 2.15, 0, g); wheels(g, [.8, -.8], .28, .6); g.visible = false; scene.add(g); }
+function ticket() {
+  heat = 0; linda.on = false; linda.obj.visible = false; if (driving) driving.vx = driving.vz = 0;
+  if (inv.includes('donut')) { inv.splice(inv.indexOf('donut'), 1); drawInv(); return ok('Linda, Parking Enforcement', '"License and regis... is that a donut?" A long pause. "I didn\'t see anything. I was never here. This cart was never here."'); }
+  tab(25); ok('Linda, Parking Enforcement', pick(['"Do you know how fast you were going?" "...No." "Me neither, this is a golf cart. That\'s $25."', '"You parallel parked. Emotionally. $25."', '"I\'ve been waiting for this since the Pancake Incident. $25, Ryder."']) + ' (+$25 to bills. She has been known to accept donuts.)');
+}
+function resetTown() {
+  if (driving) exitCar(true); job = null; heat = 0; linda.on = false; linda.obj.visible = false; beacon.visible = false; $('job').style.display = 'none';
+  vehicles.forEach(v => { Object.assign(v, { x: v.x0, z: v.z0, h: Math.PI / 2, vx: 0, vz: 0, y: 0, vy: 0 }); placeCar(v); parkCollider(v); }); if (thief) thief.visible = false; refreshGivers();
+}
+function updateTown(dt) {
+  for (const q of traffic) { q.hurry -= dt; q.stop -= dt; const ahead = o => { const dx = (o.x - q.x) * q.dir; return dx > 0 && dx < 7.5 && Math.abs(o.z - q.z) < 1.9; };
+    const blocked = q.stop > 0 || ahead(player) || vehicles.some(ahead) || traffic.some(o => o !== q && ahead(o)); q.s += ((blocked ? 0 : q.hurry > 0 ? q.v * 1.8 : q.v) - q.s) * Math.min(1, dt * (blocked ? 9 : 2)); q.x += q.dir * q.s * dt; if (q.stop <= 0) q.z += (q.z0 - q.z) * Math.min(1, dt * 1.2); if (q.x * q.dir > 136) q.x = -136 * q.dir; q.obj.position.set(q.x, 0, q.z); }
+  for (const w of peds) { const o = w.obj; if (!(o.userData.dodge > 0)) { o.position.x += w.dir * w.v * dt; o.position.z += (w.z - o.position.z) * dt; if (Math.abs(o.position.x) > 124) w.dir = -Math.sign(o.position.x); o.rotation.y = w.dir * Math.PI / 2; } animPerson(o, true, T * .8 + w.z); }
+  for (const o of townsfolk()) { const u = o.userData; if (u.dodge > 0) { u.dodge -= dt; o.position.x += u.dvx * dt; o.position.z += u.dvz * dt; o.position.y = u.dodge > 0 ? Math.sin(u.dodge / .55 * Math.PI) * 1.3 : 0; } }
+  // Linda
+  const L = linda, evade = job && step() && step().k === 'evade'; if (!evade) heat = Math.max(0, heat - dt * (L.on && Math.hypot(L.x - player.x, L.z - player.z) > 45 ? .16 : .035));
+  if (!L.on && heat >= 1 && player.floor === 0) { L.on = true; L.x = clamp(player.x + (player.x > 0 ? -45 : 45), -120, 120); L.z = player.z > 60 ? 73 : player.z > 35 ? 47 : player.z > 0 ? 19.3 : -31; L.obj.visible = true; toast('🚨 Linda from Parking Enforcement is on to you. Lose her, wash the car, or find a donut.'); sfx(660, .3, 'square'); }
+  if (L.on) { const dx = player.x - L.x, dz = player.z - L.z, d = Math.hypot(dx, dz), v = 8 + heat * 1.5, inYard = Math.abs(player.x) < 13 && player.z < 13 && player.z > -16; if (d > 1) { L.x += dx / d * v * dt; L.z += dz / d * v * dt; collide(L, .8, colliders[0]); L.obj.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; }
+    L.obj.position.set(L.x, 0, L.z); L.lt.scale.y = 1 + Math.sin(T * 20) * .6; if (Math.random() < dt * 1.5) sfx(780, .12, 'square');
+    if (inYard) heat = Math.max(0, heat - dt * .3); if (heat < .4) { L.on = false; L.obj.visible = false; toast('Linda gave up. She\'ll be thinking about you, though.'); } else if (d < 3.4 && (!driving || Math.hypot(driving.vx, driving.vz) < 5)) { if (evade) failJob('Linda got you.'); ticket(); } }
+}
+
+// ------------------------------------------------------------ jobs
+const SP = { home: [-3, 20.5], taco: [-4, -31], beach: [6, 82], harbor: [-114, 82], gallery: [-65, -31], therapy: [65, -31], wash: [96, -31], donut: [-101, -31], lawyer: [36, -31], pier: [-31, 80], north: [-80, 73], south: [80, 73], tracks: [12, 48], depot: [12, 26.5], ace: [17, -29], mission: [-80, 0], wisc: [80, 0] };
+const go = (at, t, say) => ({ k: 'go', at: SP[at], t, say }), stay = (at, t, sec, say) => ({ k: 'stay', at: SP[at], t, sec, say });
+const JOBS = [
+  { id: 'gull', n: 'Gull Getaway', at: [-6.5, 14.3], who: 'Ryder\'s phone', pay: 60, time: 100, intro: 'The Very Confident Seagull has stolen your clipboard. THE clipboard. Get in a car and run him down (respectfully).', steps: [{ k: 'chase', t: 'Catch the seagull with your clipboard!' }], win: 'Clipboard recovered. It has been annotated. Some of his notes are good.' },
+  { id: 'wind', n: 'Wind in the Jowls', at: [-20, 14.3], who: 'Truffles, via a note in Will\'s handwriting', pay: 50, time: 90, intro: '"Truffles needs to go FAST. Window down. 15 seconds of real speed, total. She\'ll know if you\'re faking."', steps: [{ k: 'speed', v: 13, sec: 15, t: 'Drive FAST for Truffles' }, go('home', 'Bring Truffles home')], win: 'Truffles\' ears have reached a new hairstyle. She is at peace.' },
+  { id: 'field', n: 'Brandon\'s Field Recordings', at: [-12.5, 14.3], who: 'Brandon', pay: 80, time: 190, intro: '"Need you to grab some sounds for the track. The rails, the ocean, and the sizzle at Señor Seagull\'s. Park, hold still, and do NOT breathe on the mic."', steps: [stay('tracks', 'Record the train tracks', 3, 'Got it: rails humming in B flat.'), stay('pier', 'Record the ocean by the pier', 3, 'Got it: waves, plus one guy yelling "KEVIN."'), stay('taco', 'Record the taco sizzle', 3, 'Got it: the wettest sizzle ever recorded.'), go('home', 'Bring the recordings to Brandon')], win: '"Oh my god. Kevin is the hook." Brandon is already vibing.' },
+  { id: 'stunt', n: 'Guigo\'s Stunt Reel', at: [15, 14.3], who: 'Guigo', pay: 90, time: 170, intro: '"I need three jumps. There are ramps at the beach, on Cleveland, and one that goes over the train tracks. Yes, really. No, I don\'t have a permit. Act natural."', steps: [{ k: 'jump', n: 3, t: 'Hit ramps at speed', at: [60, 84] }, go('home', 'Get the footage back to Guigo')], win: '"Beautiful. The lens cap was on. But BEAUTIFUL."' },
+  { id: 'taco', n: 'Taco Emergency', at: [2, -33.9], who: 'Señor Seagull', pay: 95, time: 105, intro: 'He squawks and hands you a bag. The receipt reads: therapy speaker box, lighthouse, bus driver. Tacos have a half-life. Go.', steps: [go('therapy', 'Tacos to Drive-Thru Therapy', '"And how does this taco make you feel?" "Good."'), go('harbor', 'Tacos to the lighthouse', 'A hand emerges from the lighthouse, takes the tacos, and withdraws.'), go('depot', 'Tacos to the bus driver', 'The bus is now 40 minutes later than it was.')], win: 'All tacos delivered at an acceptable temperature. He tips you one (1) fry.' },
+  { id: 'boards', n: 'The Un Mar Shuttle', at: [8, 81], who: 'Mario', pay: 85, time: 120, intro: '"Kids are here, boards are not! One\'s at Ace getting a fin fixed, one\'s at the harbor, one\'s at the house. Can you make the loop? First waves are waiting!"', steps: [go('ace', 'Grab the board at Ace', 'One board, one new fin, eleven punch-card stamps.'), go('home', 'Grab the board at the house', 'Charlie was using it as a bed. Negotiations were brief.'), go('harbor', 'Grab the board at the harbor', 'A pelican was standing on it. You waited.'), go('beach', 'Get the boards to the kids')], win: 'Eleven kids in the water, eleven kids standing up. Mario is yelling. You\'re yelling. Everyone\'s yelling. Best day.', vibes: 14 },
+  { id: 'estate', n: 'The Estate Sale', at: [-58, -33.9], who: 'The gallery', pay: 20, time: 170, intro: '"An eccentric at the harbor is giving away ONE painting. Choose well, and get it home without hitting anything. Every bump costs you value."', steps: [go('harbor', 'Get to the harbor estate sale'), { k: 'do', f: next => { const o = [makeArt(rand(60, 340)), makeArt(rand(60, 340)), makeArt(rand(60, 340))]; job.bumps = 0; dialog('Eccentric at the harbor', `"Take one. Only one. The others get jealous." (Hot today: ${GENRES[hot][0]} ${GENRES[hot][1]}.)`, o.map(p => [`${artName(p)} (${artEst(p)})`, () => { job.art = p; next(); }])); } }, { k: 'go', at: SP.home, t: 'Drive it home GENTLY' }],
+    done: () => { const p = job.art, k = Math.max(.4, 1 - job.bumps * .12); p.base *= k; p.lo = Math.round(p.lo * k / 5) * 5; p.hi = Math.round(p.hi * k / 5) * 5; hangArt(p); }, win: 'It\'s on the wall at the house. Hold it, flip it, or swap it. Your call.' },
+  { id: 'trade', n: 'Trade Up', at: [3, -27.6], who: 'The pelican at the register', pay: 0, time: 190, intro: '"Start with this roll of paper towels. Everybody in this town is out of paper towels. See how high you can trade it."', steps: [go('wash', 'Offer paper towels to the car wash'), { k: 'do', f: next => pickTrade(next, 'The car wash is DESPERATE for paper towels. They offer:', [['A signed photo of a nicer car', 1], ['A leaf blower (haunted)', rand(.6, 1.9)]]) }, go('donut', 'Trade at Donut Panic'), { k: 'do', f: next => pickTrade(next, 'Donut Panic wants what you\'ve got. They offer:', [['A donut the size of a steering wheel', 1.2], ['A sealed envelope', rand(.4, 2.6)]]) }, go('gallery', 'Trade it for actual art')],
+    done: () => hangArt(makeArt(110 * job.luck, hot)), win: 'You turned paper towels into fine art. The system works. Go see what a collector thinks.' },
+  { id: 'served', n: 'You\'ve Been Served', at: [42, -33.9], who: 'Surf Lawyer', pay: 100, time: 120, intro: '"I represent a man who was dropped in on. Serve these papers to: the car wash, the marine layer, and the ocean itself."', steps: [go('wash', 'Serve the car wash', '"We\'re countersuing. For suds."'), go('north', 'Serve the marine layer', 'You hold the papers up to the fog. The fog accepts.'), go('beach', 'Serve the ocean', 'You throw the papers in. The ocean throws them back. Classic ocean.')], win: '"See you in court!" he yells, at the ocean.' },
+  { id: 'linda', n: 'Linda\'s White Whale', at: [-94, -33.9], who: 'Donut Panic', pay: 110, time: 200, intro: '"Linda\'s in here every day talking about you. Keep her busy for 30 seconds so I can restock the maple bars. Don\'t get caught."', steps: [{ k: 'evade', sec: 30, t: 'Don\'t let Linda catch you' }], win: 'The maple bars are restocked. Linda respects you now, which is worse.' },
+];
+let jobsDone = 0; const givers = [], queue = [...JOBS], step = () => job && job.def.steps[job.i];
+function pickTrade(next, text, o) { dialog('Trade up', text, o.map(([n, k]) => [n, () => { job.luck = (job.luck || 1) * k; next(); }])); }
+const beacon = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 14, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false })); beacon.visible = false; scene.add(beacon);
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.5, 6), new THREE.MeshBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true })); arrow.geometry.rotateX(Math.PI / 2); arrow.renderOrder = 20; arrow.visible = false; scene.add(arrow);
+const thief = makeGull(); { const c = box(.7, .06, .9, 0xb07a4a, 0, .1, .2, thief); c.castShadow = false; thief.scale.setScalar(1.7); thief.visible = false; scene.add(thief); }
+const FLY = [[-32, 19.3], [-32, -31], [-80, -31], [-80, 19.3], [-80, 47], [-32, 47], [34, 47], [34, 19.3], [80, 19.3], [80, -31], [34, -31], [34, 19.3], [-3, 19.3]];
+function refreshGivers() {
+  givers.splice(0).forEach(q => { scene.remove(q.mesh); interact.splice(interact.indexOf(q.inter), 1); });
+  queue.slice(0, 4).forEach(d => { const g = new THREE.Group(); g.position.set(d.at[0], 0, d.at[1]); const m = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 2.6, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x7bff9e, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); m.position.y = 1.3; g.add(m); addBubble(g, 3.2); g.userData.setBubble('📱'); scene.add(g);
+    const inter = { pos: g.position, floor: 0, r: 1.9, drive: true, label: () => job ? null : `Take a job: ${d.n} 📱`, act: () => dialog(d.who, d.intro, [[`Do it (${d.pay ? '$' + d.pay : 'pays in art'})`, () => startJob(d)], ['Not right now']]) }; interact.push(inter); givers.push({ at: d.at, mesh: g, inter }); });
+}
+function startJob(def) { job = { def, i: -1, t: def.time, bumps: 0, jumps: 0, p: 0 }; toast(`📱 ${def.n}. The house can hold itself together for a bit.`); sfx(523, .1); setTimeout(() => sfx(784, .15), 100); nextStep(); }
+function nextStep() {
+  if (!job) return; const s0 = step(); if (s0 && s0.say) toast(s0.say); job.i++; job.p = 0; const s = step(); if (!s) return winJob(); if (s0) sfx(880, .12);
+  if (s.k === 'do') return s.f(nextStep);
+  if (s.k === 'chase') { thief.visible = true; job.w = 0; thief.position.set(clamp(player.x - 12, -30, 60), 1.4, 19.3); }
+  if (s.k === 'evade') heat = 2.5;
+}
+function endJob() { const d = job.def; job = null; thief.visible = false; queue.splice(queue.indexOf(d), 1); queue.push(d); refreshGivers(); $('job').style.display = 'none'; }
+function splash(t, sub) { const e = $('splash'); e.innerHTML = `<b class="serif">${t}</b><span>${sub}</span>`; e.className = ''; void e.offsetWidth; e.className = 'go'; }
+function winJob() { const d = job.def; if (d.done) d.done(); if (d.id === 'linda') heat = 0; if (d.pay) addCash(d.pay); addVibes(d.vibes || 7); stats.jobs++; jobsDone++; endJob(); splash('Job well done,', `${d.win}${d.pay ? ` +$${d.pay}` : ''}`); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => sfx(f, .2), i * 120)); }
+function failJob(why) { const n = job.def.n; endJob(); addVibes(-3); splash('Job fumbled,', `${why} ${n} will come around again.`); sfx(160, .5, 'sawtooth'); }
+function quitJob() { dialog(job.def.n, 'Bail on this job?', [['Keep going'], ['Bail', () => failJob('You bailed.')]]); }
+function jobTarget() { const s = step(); return !s ? null : s.k === 'chase' ? [thief.position.x, thief.position.z] : s.k === 'jump' ? RAMPS.map(r => [r.x, r.z]).sort((a, b) => Math.hypot(a[0] - player.x, a[1] - player.z) - Math.hypot(b[0] - player.x, b[1] - player.z))[0] : s.at || null; }
+function updateJob(dt) {
+  givers.forEach(q => { q.mesh.visible = !job; q.mesh.userData.bubble.position.y = 3.2 + Math.sin(T * 3) * .15; });
+  const s = step(), tg = jobTarget(); beacon.visible = !!tg && s.k !== 'chase'; arrow.visible = !!tg; if (!job || state !== 'play') return;
+  if (tg) { beacon.position.set(tg[0], 7, tg[1]); beacon.material.opacity = .26 + Math.sin(T * 4) * .08; arrow.position.set(player.x, (driving ? 3.6 : 3) + player.y, player.z); arrow.rotation.y = Math.atan2(tg[0] - player.x, tg[1] - player.z); }
+  const d = tg ? Math.hypot(tg[0] - player.x, tg[1] - player.z) : 0, sp = driving ? Math.hypot(driving.vx, driving.vz) : 0; let extra = '', need = false; job.t -= dt;
+  if (s.k === 'go') { extra = `${Math.round(d)}m`; if (d < 5.5) nextStep(); }
+  else if (s.k === 'stay') { if (d < 5.5 && sp < 1) job.p += dt; extra = d < 5.5 ? (sp < 1 ? `🎙️ ${Math.max(0, s.sec - job.p).toFixed(1)}s` : 'Stop and hold still') : `${Math.round(d)}m`; if (job.p >= s.sec) nextStep(); }
+  else if (s.k === 'speed') { need = !driving; if (sp > s.v) job.p += dt; extra = `${Math.floor(job.p)}/${s.sec}s${sp > s.v ? ' 💨' : ' · FASTER'}`; if (job.p >= s.sec) nextStep(); }
+  else if (s.k === 'jump') { need = !driving; extra = `${job.jumps}/${s.n} jumps`; if (job.jumps >= s.n) nextStep(); }
+  else if (s.k === 'evade') { need = !driving; if (driving || job.p > 0) job.p += dt; heat = 2.5; extra = `${Math.max(0, Math.ceil(s.sec - job.p))}s to go`; if (job.p >= s.sec) nextStep(); }
+  else if (s.k === 'chase') { need = !driving; const w = FLY[job.w % FLY.length], dx = w[0] - thief.position.x, dz = w[1] - thief.position.z, l = Math.hypot(dx, dz), v = d > 40 ? 5 : d > 22 ? 9.5 : 12; if (l < 1.5) job.w++; else { thief.position.x += dx / l * v * dt; thief.position.z += dz / l * v * dt; } thief.position.y = 1.2 + Math.sin(T * 9) * .3; thief.rotation.y = Math.atan2(dx, dz); thief.rotation.z = Math.sin(T * 14) * .25; extra = `${Math.round(d)}m`; if (d < 4) nextStep(); }
+  if (!job) return; if (job.t <= 0) return failJob('Out of time.'); const j = $('job'), st = step(); j.style.display = 'block';
+  j.innerHTML = `<b>${job.def.n}</b> <i class="${job.t < 15 ? 'urgent' : ''}">⏱ ${Math.ceil(job.t)}s</i><div>${need ? '🔑 Get in a car! ' : ''}${st.t || ''} <span>${extra}</span></div>`;
+}
+
+// ------------------------------------------------------------ bake static boxes into big chunks (keeps phones happy)
+const bakedMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+function bake(parent) {
+  const B = {}, walls = new Set([...wallMeshes[0], ...wallMeshes[1]]);
+  for (const c of [...parent.children]) { const m = c.material; if (!c.isMesh || c.children.length || walls.has(c) || waves.includes(c) || c === linda.lt || Array.isArray(m) || !m.isMeshLambertMaterial || m.map || m.transparent) continue;
+    c.updateMatrix(); const g = (c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone()).applyMatrix4(c.matrix), key = `${Math.floor(c.position.x / 45)},${Math.floor(c.position.z / 45)},${c.castShadow}`; (B[key] ||= { cast: c.castShadow, l: [] }).l.push([g, m.color]); parent.remove(c); }
+  for (const k in B) { const { cast, l } = B[k], n = l.reduce((a, [g]) => a + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
+    for (const [g, c] of l) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); for (let i = 0; i < g.attributes.position.count; i++) C.set([c.r, c.g, c.b], (o + i) * 3); o += g.attributes.position.count; }
+    const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.BufferAttribute(P, 3)); G2.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G2.setAttribute('color', new THREE.BufferAttribute(C, 3)); const M = new THREE.Mesh(G2, bakedMat); M.castShadow = cast; M.receiveShadow = true; parent.add(M); }
 }
 
 // ------------------------------------------------------------ simulation
@@ -811,7 +1066,7 @@ function updatePlayer(dt) {
     const sp = riding ? 4 : wet ? 3.4 : (player.boost > 0 ? 8.5 : 5.4) * (onStairs(player) ? .7 : 1);
     // sub-step so thin walls can't be tunneled
     for (let i = 0; i < 2; i++) { player.x += mx * sp * dt / 2; player.z += mz * sp * dt / 2; collide(player, .35, colliders[player.floor]); }
-    player.x = clamp(player.x, -35.6, 37.6); player.z = clamp(player.z, -34.8, player.board ? 120 : 93);
+    player.x = clamp(player.x, -128, 128); player.z = clamp(player.z, -34.8, player.board ? 120 : 93);
     ryder.rotation.y = Math.atan2(mx, mz);
   }
   if (onStairs(player)) { player.y = (player.x - 2) / 5 * 3; player.floor = player.y > 1.5 ? 1 : 0; } else player.y = player.floor * 3;
@@ -827,28 +1082,28 @@ function updatePlayer(dt) {
   ryder.position.set(player.x, player.y + sy, player.z); animPerson(ryder, moving && !wet, T * (player.boost > 0 ? 1.5 : 1));
 }
 function updateSim(dt) {
-  clock += dt; const evMult = eventOn ? .55 : 1;
+  const hs = job ? .3 : 1; clock += dt * hs; const evMult = eventOn ? .55 : 1;
   // artist needs
-  needTimer -= dt;
+  needTimer -= dt * hs;
   const active = ARTISTS.filter(a => a.need);
   if (needTimer <= 0) { needTimer = Math.max(6, 15 - day) * rand(.7, 1.3);
     if (active.length < Math.min(6, 2 + day)) { const a = pick(ARTISTS.filter(a => !a.need && !a.dj));
       a.need = Math.random() < .6 ? pick(a.likes) : pick(NEEDABLE); a.needT = a.needMax = Math.max(40, 75 - day * 4); sfx(587, .12); } }
   for (const a of ARTISTS) {
     a.snooze -= dt; a.mood = clamp(a.mood - dt * .12, 0, 100);
-    if (a.need) { a.needT -= dt;
+    if (a.need) { a.needT -= dt * hs;
       if (a.needT <= 0) { toast(`${a.n} gave up waiting for ${ITEMS[a.need][1]}. The muse has left.`); a.need = null; a.mood = clamp(a.mood - 30, 0, 100); addVibes(-8); stats.missed++; sfx(180, .3, 'sawtooth'); } }
     a.obj.userData.setBubble(a.need ? ITEMS[a.need][0] : (a.due > 0 && a.snooze <= 0 ? '💵' : a === brandon ? '🎵' : null));
     a.obj.userData.bubble.scale.setScalar(a.need ? 1.1 + Math.sin(T * 6) * (a.needT < 15 ? .2 : .05) : .75);
     a.obj.rotation.y = (a.dj ? 0 : a.face) + Math.sin(T * .4 + a.phase) * (a.dj ? .3 : a.sway); a.obj.userData.armR.rotation.x = -1 + Math.sin(T * 3 + a.phase) * .4;
   }
   // troublemakers
-  troubleTimer -= dt;
+  troubleTimer -= dt * hs;
   if (troubleTimer <= 0) { troubleTimer = Math.max(9, 26 - day * 2) * evMult * rand(.8, 1.2); if (troubles.length < 2 + Math.floor(day / 2)) spawnTrouble(); }
   for (const t of [...troubles]) {
     const mv = t.update(dt, T);
     if (t.mode === 'arriving' && !mv) { guigo.goTo(t.target); guigo.wait = 12; t.mode = 'trouble'; t.obj.userData.setBubble(t.def.e); toast(`🚨 ${t.def.n} is causing a scene in the ${PLACE[t.target] || 'house'}!`); sfx(220, .25, 'square'); }
-    else if (t.mode === 'trouble') { addVibes(-.75 * dt); t.obj.rotation.y += dt * 1.5; t.obj.userData.bubble.scale.setScalar(1.1 + Math.sin(T * 8) * .12); }
+    else if (t.mode === 'trouble') { addVibes(-.75 * dt * hs); t.obj.rotation.y += dt * 1.5; t.obj.userData.bubble.scale.setScalar(1.1 + Math.sin(T * 8) * .12); }
     else if (t.mode === 'leaving' && !mv) removeWalker(t, troubles);
   }
   // guests
@@ -878,9 +1133,11 @@ function updateSim(dt) {
   if (eventOn) { tipTimer -= dt; if (tipTimer <= 0) { tipTimer = 5; addCash(isParty ? Math.round(rand(8, 16) * (1 + partyScore * .35)) : eventHit ? Math.round(rand(12, 26)) : 4); }
     if (clock >= EVENT_END) { eventOn = false; eventOver = true; toast('Last call! Everybody out, gently.'); } }
   // paintings
-  saleTimer -= dt;
-  if (saleTimer <= 0) { saleTimer = 12; if (paintings.length && guests.length && Math.random() < (eventOn ? .5 : .2)) {
-    const p = paintings.pop(); G.remove(p.mesh); addCash(p.price); stats.sold++; toast(`🖼️ Someone bought "${p.title}" for $${p.price}!`); } }
+  collectorT -= dt * hs;
+  if (!collector && collectorT <= 0 && paintings.length && !eventOver) spawnCollector();
+  if (collector) { const w = collector, mv = w.update(dt, T);
+    if (!mv && w.done) { scene.remove(w.obj); interact.splice(interact.indexOf(w.inter), 1); collector = null; collectorT = eventOn ? rand(8, 16) : rand(25, 45); }
+    else if (!mv) { if (!w.here) { w.here = true; w.obj.userData.setBubble('🖼️'); toast('🖼️ A collector is in the shop eyeing your art. Go make a deal.'); sfx(740, .12); } w.wait -= dt * hs; if (w.wait <= 0 || !paintings.includes(w.p)) w.go(); } }
   // regulars
   filmCool -= dt; truffCool -= dt;
   for (const r of regulars) { if (!r.update(dt, T)) { r.wait -= dt; if (r.wait <= 0) { r.wait = rand(2, 8); r.goTo(pick(ROAM)); } } }
@@ -889,9 +1146,9 @@ function updateSim(dt) {
   for (const w of waves) { w.position.z -= dt * 5.5; w.position.y = .25 + Math.sin(T * 2 + w.position.z) * .08; if (w.position.z < 94 && w !== riding) w.position.z = 134 + Math.random() * 8; }
   // the Coaster
   trainT -= dt;
-  if (!trainOn && trainT <= 0 && !(player.z > 51 && player.z < 55.5)) { trainOn = true; trainWarned = false; train.position.x = -130; if (player.z > 20 && player.z < 80) { sfx(311, .7, 'sawtooth'); sfx(370, .7, 'sawtooth'); } }
-  if (trainOn) { train.position.x += dt * 30; if (train.position.x > 130) { trainOn = false; trainT = rand(30, 55); }
-    if (Math.abs(player.x - train.position.x) < 36 && player.z > 51.2 && player.z < 55.3) { player.z = player.z < 53.25 ? 51.2 : 55.3;
+  if (!trainOn && trainT <= 0 && !(player.z > 51 && player.z < 55.5)) { trainOn = true; trainWarned = false; train.position.x = -190; if (player.z > 20 && player.z < 80) { sfx(311, .7, 'sawtooth'); sfx(370, .7, 'sawtooth'); } }
+  if (trainOn) { train.position.x += dt * 30; if (train.position.x > 190) { trainOn = false; trainT = rand(30, 55); }
+    if (Math.abs(player.x - train.position.x) < 36 && player.z > (driving ? 49.6 : 51.2) && player.z < (driving ? 56.9 : 55.3) && !(driving && driving.y > .5)) { player.z = player.z < 53.25 ? (driving ? 49.6 : 51.2) : (driving ? 56.9 : 55.3); if (driving) { driving.z = player.z; driving.vz = 0; driving.vx *= .6; }
       if (!trainWarned) { trainWarned = true; toast(pick(['🚆 The Coaster waits for no property manager.', '🚆 Train! A fine moment to review the clipboard.', '🚆 You wave at the train. A child waves back. Vibes: unchanged, but nice.'])); } } }
   // Brandon vibing
   const beat = 1 - (musicStep % 4) / 4; brandon.obj.position.y = beat * .07; speakers.forEach(s => s.scale.setScalar(1 + beat * .12));
@@ -905,17 +1162,17 @@ function updateSim(dt) {
 
 function updateView(dt) {
   const inside = Math.abs(player.x) < 8.2 && player.z > -6.2 && player.z < 8.9;
-  const cut = player.floor === 1 || inside || (Math.abs(player.x) < 10 && player.z < 0);
+  const cut = player.floor === 1 || inside || (Math.abs(player.x) < 10 && player.z < 0 && player.z > -17 && !driving);
   EXT.visible = !cut; U.visible = !cut || player.floor === 1;
   wallMeshes[0].forEach(m => m.scale.y = cut && player.floor === 0 ? .42 : 1);
   wallMeshes[1].forEach(m => m.scale.y = cut ? .42 : 1);
   if (player.z > 26) yawT = Math.PI; else if (player.z < 22) yawT = 0;
-  camYaw += (yawT - camYaw) * (1 - Math.exp(-dt * 3.5));
-  const far = player.z > 72 || player.z < -18, h = cut ? 10 : far ? 15 : 13, d = cut ? 7.5 : far ? 14 : 12;
+  { const want = driving ? driving.h + Math.PI : yawT; let df = (want - camYaw) % (Math.PI * 2); if (df > Math.PI) df -= Math.PI * 2; if (df < -Math.PI) df += Math.PI * 2; camYaw += df * (1 - Math.exp(-dt * (driving ? 3 : 3.5))); }
+  const far = player.z > 72 || player.z < -18, h = driving ? 8.2 : cut ? 10 : far ? 15 : 13, d = driving ? 11.5 : cut ? 7.5 : far ? 14 : 12;
   const ox = Math.sin(camYaw) * d, oz = Math.cos(camYaw) * d;
-  const tx = player.x, ty = player.y + 1, tz = player.z, k = 1 - Math.exp(-dt * 5);
+  const tx = player.x, ty = player.y + 1, tz = player.z, k = 1 - Math.exp(-dt * (driving ? 9 : 5));
   camera.position.x += (tx + ox - camera.position.x) * k; camera.position.y += (ty + h - camera.position.y) * k; camera.position.z += (tz + oz - camera.position.z) * k;
-  camera.lookAt(camera.position.x - ox, camera.position.y - h, camera.position.z - oz);
+  camera.lookAt(camera.position.x - ox * (driving ? 1.5 : 1), camera.position.y - h, camera.position.z - oz * (driving ? 1.5 : 1));
   // day cycle
   const t = clock / DAY_LEN, night = clamp((t - .62) / .33, 0, 1);
   const sky = new THREE.Color(0xbfe3f5).lerp(new THREE.Color(0xf6b27a), clamp((t - .5) / .25, 0, 1)).lerp(new THREE.Color(0x27294f), clamp((t - .78) / .2, 0, 1));
@@ -927,56 +1184,61 @@ function updateView(dt) {
 function updateUI() {
   const mins = 540 + clock * 3, hh = Math.floor(mins / 60), mm = Math.floor(mins % 60 / 10) * 10;
   $('time').textContent = `${(hh + 11) % 12 + 1}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'}`;
-  $('dayline').textContent = `Day ${day} · ${eventOn ? '🎉 ' + event.n + ' is on!' : eventOver ? 'Closing up' : event.n + ' at 5 PM'}` + (isParty ? '' : ` · Big Party in ${4 - day % 4}d (prep ${partyDone}/6)`);
-  $('vibefill').style.width = vibes + '%'; $('money').textContent = '$' + cashToday; $('goal').textContent = `of $${overhead} bills today`;
+  $('dayline').textContent = `Day ${day} · ${eventOn ? '🎉 ' + event.n + ' is on!' : eventOver ? 'Closing up' : event.n + ' at 5 PM'}` + (isParty ? '' : TOUCH ? ` · 🎉 in ${4 - day % 4}d` : ` · Big Party in ${4 - day % 4}d (prep ${partyDone}/6)`);
+  $('vibefill').style.width = vibes + '%'; $('heat').textContent = linda.on ? '🚨 LINDA ' + '📋'.repeat(Math.max(1, Math.round(heat))) : ''; $('money').textContent = '$' + cashToday; $('goal').textContent = `of $${overhead} bills${TOUCH ? '' : ' today'}`;
   let h = '<h4>To do</h4>';
   troubles.filter(t => t.mode === 'trouble').forEach(t => h += `<div class="urgent">🚨 ${t.def.n} — ${PLACE[t.target] || 'house'}</div>`);
   prepSpots.filter(s => !s.done).forEach(s => h += `<div>✨ ${s.label}</div>`);
   partySpots.filter(s => !s.done).forEach(s => h += `<div>🎉 ${s.label}</div>`);
   ARTISTS.filter(a => a.need).sort((a, b) => a.needT - b.needT).forEach(a => h += `<div class="${a.needT < 15 ? 'urgent' : ''}">${ITEMS[a.need][0]} ${a.n} — ${a.room} <small>(${Math.ceil(a.needT)}s)</small></div>`);
   const owed = ARTISTS.filter(a => a.due > 0 && a.snooze <= 0).length + (umdcDue > 0 ? 1 : 0); if (owed) h += `<div>💵 Studio money to collect: ${owed}</div>`;
+  if (paintings.length) h += `<div>🖼️ Art: ${paintings.length}/8 · hot today: ${GENRES[hot][0]} ${GENRES[hot][1]}</div>`;
   if (h.length < 20) h += '<div>All quiet. Suspiciously quiet.</div>';
   $('tasks').innerHTML = h; drawMap();
 }
 
 // ------------------------------------------------------------ minimap (ocean on the left, like a real map)
-const MS = 1.4, mapX = z => (120 - z) * MS, mapY = x => (x + 41) * MS;
-const mapBase = document.createElement('canvas'); mapBase.width = 232; mapBase.height = 116;
+const MS = 2.6, mapX = z => (122 - z) * MS, mapY = x => (x + 134) * MS;
+const mapBase = document.createElement('canvas'); mapBase.width = 170 * MS; mapBase.height = 268 * MS;
 { const g = mapBase.getContext('2d'), R = (x1, z1, x2, z2, c) => { g.fillStyle = c; g.fillRect(mapX(z2), mapY(x1), (z2 - z1) * MS, (x2 - x1) * MS); };
-  R(-41, -46, 42, 120, '#e6e0d4'); R(-41, 93, 42, 120, '#2fa3b8'); R(-41, 76, 42, 93, '#ecd9a5');
-  for (const [z1, z2] of [[15.3, 23.3], [-35, -27], [44, 50], [70, 76]]) R(-41, z1, 42, z2, '#8a8d91');
-  R(-36, -27, -28, 76, '#8a8d91'); R(30, -27, 38, 76, '#8a8d91'); R(-41, 52.3, 42, 54.2, '#5b4030');
-  R(-13, -16, 13, 13, '#a9bf7c'); R(-8, -6, 8, 6, '#c8553d'); R(-28, 25, 28, 43, '#cfe0dc'); R(-28, 58, 28, 70, '#f2c9a0'); R(-28, -26, 28, -17, '#d9b9a0'); R(-40, -45, 42, -36, '#d9b9a0'); R(14, -11, 27, 3, '#e8dca0');
-  R(-32.5, 82, -29.5, 120, '#b07a4a');
-  g.fillStyle = '#2b2622'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
-  const V = (t, z, x) => { g.save(); g.translate(mapX(z), mapY(x)); g.rotate(-Math.PI / 2); g.fillText(t, 0, 3); g.restore(); };
-  V('TREMONT', 19.3, 22); V('COAST HWY', -31, 0); V('PACIFIC', 73, 8); V('tracks', 53.2, 16); V('OCEAN', 108, 0);
-  g.fillText('Transit Ctr', mapX(34), mapY(0) + 3); g.fillText('ACE', mapX(-21.5), mapY(17) + 3); g.fillText('BK', mapX(-4), mapY(20.6) + 3); g.fillText('Tikka', mapX(-40.5), mapY(-33) + 3);
-  g.fillStyle = '#fffdf6'; g.fillText('HOME', mapX(0), mapY(0) + 3); }
+  R(-134, -48, 134, 122, '#e0d6c4'); R(-134, 93, 134, 122, '#2fa3b8'); R(-134, 76, 134, 93, '#ecd9a5');
+  for (const [z1, z2] of [[15.3, 23.3], [-35, -27], [44, 50], [70, 76]]) R(-134, z1, 134, z2, '#8a8d91');
+  for (const x of [-84, -36, 30, 76]) R(x, -27, x + 8, 76, '#8a8d91');
+  R(-134, 52.3, 134, 54.2, '#5b4030'); R(-13, -16, 13, 13, '#a9bf7c'); R(-8, -6, 8, 6, '#c8553d'); R(-28, 25, 28, 43, '#cfe0dc'); R(-28, 58, 28, 70, '#f2c9a0'); R(-28, -26, 28, -17, '#d9b9a0'); R(-130, -45, 130, -36, '#d9b9a0'); R(14, -11, 27, 3, '#e8dca0'); R(-32.5, 82, -29.5, 122, '#b07a4a');
+  g.fillStyle = '#2b2622'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; const t = (n, z, x) => g.fillText(n, mapX(z), mapY(x) + 5);
+  t('BUS', 34, 0); t('ACE', -21.5, 17); t('BK', -4, 20.6); t('🍛', -40.5, -33); t('🌮', -40.5, -4); t('🖼️', -40.5, -65); t('🛋️', -40.5, 65); t('🫧', -40.5, 96); t('🍩', -40.5, -101); t('🏄', 81, 0); t('🗼', 86, -118); g.fillStyle = '#fffdf6'; t('HOME', 0, 0); }
 function drawMap() {
-  const g = $('map').getContext('2d'); g.drawImage(mapBase, 0, 0);
-  g.fillStyle = '#ff5fa2'; partySpots.filter(s => !s.done).forEach(s => g.fillRect(mapX(s.ring.position.z) - 2, mapY(s.ring.position.x) - 2, 4, 4));
-  g.fillStyle = '#111'; g.beginPath(); g.arc(mapX(player.z), mapY(player.x), 4, 0, 7); g.fill(); g.fillStyle = '#ffc93c'; g.beginPath(); g.arc(mapX(player.z), mapY(player.x), 2.5, 0, 7); g.fill();
+  const c = $('map'), g = c.getContext('2d'), W = c.width, H = c.height, ox = mapX(player.z) - W / 2, oy = mapY(player.x) - H / 2; g.fillStyle = '#cfc8ba'; g.fillRect(0, 0, W, H); g.drawImage(mapBase, -ox, -oy);
+  const dot = (x, z, col, r, edge) => { let a = mapX(z) - ox, b = mapY(x) - oy; if (edge) { a = clamp(a, 10, W - 10); b = clamp(b, 10, H - 10); } g.fillStyle = '#2b2622'; g.beginPath(); g.arc(a, b, r + 2, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); };
+  partySpots.filter(s => !s.done).forEach(s => dot(s.ring.position.x, s.ring.position.z, '#ff5fa2', 4)); vehicles.forEach(v => v !== driving && dot(v.x, v.z, '#38b6ad', 4));
+  if (!job) givers.forEach(q => dot(q.at[0], q.at[1], '#7bff9e', 6)); if (linda.on) dot(linda.x, linda.z, '#ff3b3b', 6, true);
+  const tg = jobTarget(); if (tg) dot(tg[0], tg[1], '#ffe14d', 8, true); dot(player.x, player.z, '#ffffff', 5);
+  g.save(); g.translate(W / 2, H / 2); const h = driving ? driving.h : ryder.rotation.y; g.rotate(Math.atan2(Math.sin(h), -Math.cos(h))); g.fillStyle = '#c8553d'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-5, -7); g.lineTo(-5, 7); g.fill(); g.restore();
 }
 
 // ------------------------------------------------------------ main loop
+[scene, G, U, EXT, train, ...vehicles.map(v => v.obj), ...traffic.map(t => t.obj)].forEach(bake);
 let last = performance.now();
 camera.position.set(-3, 14, 23);
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  const dt = Math.min(.05, (now - last) / 1000); last = now; tick(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function tick(dt) {
+  T += dt;
   if (state === 'play') {
-    updatePlayer(dt); updateSim(dt);
+    if (driving) updateCar(dt); else updatePlayer(dt);
+    updateTown(dt); updateSim(dt); updateJob(dt);
     current = null; let best = 1e9;
-    for (const o of interact) { if (o.floor !== player.floor) continue; const d = Math.hypot(o.pos.x - player.x, o.pos.z - player.z);
-      if (d < o.r && d < best && o.label()) { best = d; current = o; } }
-    const pr = $('prompt'); if (current && state === 'play') { pr.style.display = 'block'; pr.innerHTML = `<kbd>E</kbd>${current.label()}`; } else pr.style.display = 'none';
+    for (const o of interact) { if (o.floor !== player.floor || (driving && !o.drive)) continue; const d = Math.hypot(o.pos.x - player.x, o.pos.z - player.z);
+      if (d < o.r + (driving ? 2.4 : 0) && d - (o.pri || 0) < best && o.label()) { best = d - (o.pri || 0); current = o; } }
+    const pr = $('prompt'); if (current && state === 'play') { pr.style.display = 'block'; pr.innerHTML = `<kbd>${TOUCH ? 'TAP' : 'E'}</kbd>${current.label()}`; } else pr.style.display = 'none';
     uiTimer -= dt; if (uiTimer <= 0) { uiTimer = .2; updateUI(); }
   } else if (state === 'menu') { player.x = -3 + Math.sin(T * .2) * 6; player.z = 12; }
   updateView(dt); updateMusic();
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // tiny debug hook for testing
-window.__dt = { player, get state() { return state; }, skip: s => { clock += s; }, ARTISTS, inv, get vibes() { return vibes; }, get troubles() { return troubles; }, spawnTrouble, brandon, stock, get overhead() { return overhead; }, waves, regulars, set day(d) { day = d; }, startDay, get riding() { return riding; } };
+window.__dt = { player, tick, colliders, joy, traffic, setHot(h, c) { hot = h; cold = c; }, get state() { return state; }, skip: s => { clock += s; }, ARTISTS, inv, get vibes() { return vibes; }, set vibes(v) { vibes = v; }, get troubles() { return troubles; }, spawnTrouble, brandon, stock, get overhead() { return overhead; }, waves, regulars, set day(d) { day = d; }, startDay, get riding() { return riding; }, vehicles, enterCar, exitCar, get driving() { return driving; }, JOBS, startJob, get job() { return job; }, jobTarget: () => jobTarget(), paintings, makeArt, hangArt, spawnCollector, get collector() { return collector; }, gallery, get heat() { return heat; }, set heat(v) { heat = v; }, linda, keys, renderer, givers };

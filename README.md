@@ -16,8 +16,9 @@ Then open http://localhost:8765.
 
 ## Controls
 
-- **WASD / arrows**: move (touch: on-screen joystick)
+- **WASD / arrows**: move and drive (phones get a joystick and buttons)
 - **E**: interact
+- **F**: get in or out of a car; **Space**: drift; **H**: honk; **X**: bail on a job
 - **Q**: drink a coffee you're carrying
 - **1–3**: pick a dialogue choice
 
