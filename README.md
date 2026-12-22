@@ -19,6 +19,7 @@ Then open http://localhost:8765.
 - **WASD / arrows**: move and drive (phones get a joystick and buttons)
 - **E**: interact
 - **F**: get in or out of a car; **Space**: drift; **H**: honk; **X**: bail on a job
+- **Surfing**: **W/S** climb and drop, **A/D** speed up or stall for the barrel, **Space** for tricks (at the lip) and spins (in the air). "Just surf" on the start screen skips straight to the ocean.
 - **Q**: drink a coffee you're carrying
 - **1–3**: pick a dialogue choice
 

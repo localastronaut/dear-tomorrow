@@ -61,6 +61,12 @@
   #prompt, .slot { pointer-events:auto; }
   #dialog { max-height:calc(100dvh - 32px); overflow-y:auto; touch-action:pan-y; }
   .screen { touch-action:pan-y; -webkit-overflow-scrolling:touch; } .screen .card { margin:auto; }
+  #surfhud { position:absolute; left:0; right:0; top:calc(74px + env(safe-area-inset-top)); text-align:center; color:#fffdf6; text-shadow:0 2px 0 var(--ink), 0 0 10px #0009; font-weight:800; display:none; }
+  #sscore { font-size:clamp(38px,8vw,60px); line-height:1; } #scombo { font-size:20px; color:#ffe14d; min-height:24px; } #smsg { font-size:clamp(19px,5vw,30px); min-height:36px; } #stip { font-size:14px; }
+  .surfing #top, .surfing #toasts, .surfing #splash, .surfing #tasks, .surfing #map, .surfing #inv, .surfing #job, .surfing #prompt, .freesurf #tasks, .freesurf #map, .freesurf #inv, .freesurf #top { display:none !important; }
+  .surfing #actbtn { font-size:15px; }
+  .surfing #surfhud { top:calc(14px + env(safe-area-inset-top)) !important; }
+  @media (max-height:500px) { #sscore { font-size:32px; } #scombo { font-size:16px; min-height:18px; } #smsg { font-size:20px; min-height:26px; } #stip { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:26%; right:26%; } }
   #touch { display:none; }
   /* ---- phones and tablets ---- */
   body.touch #touch { display:block; }
@@ -85,7 +91,8 @@
   .touch #inv { left:calc(20px + env(safe-area-inset-left)); bottom:calc(166px + env(safe-area-inset-bottom)); gap:6px; } .touch .slot { width:40px; height:40px; font-size:21px; box-shadow:2px 2px 0 var(--ink); border-radius:10px; } .touch.driving #inv { display:none; }
   .touch #prompt { bottom:calc(216px + env(safe-area-inset-bottom)); max-width:90vw; white-space:normal; width:max-content; text-align:center; font-size:14px; }
   .touch #dialog { bottom:calc(12px + env(safe-area-inset-bottom)); padding:14px 16px; } .touch #dialog p { font-size:15.5px; } .touch #choices button { padding:12px 14px; }
-  .touch .screen .card { padding:20px 18px; } .touch .keys { display:none; } .touch .big { width:100%; margin-top:8px; }
+  .touch .screen .card { padding:20px 18px; } .touch #menu .card { display:flex; flex-direction:column; } .touch #menu .card > * { order:2; } .touch #menu .card > h1, .touch #menu .card > h2 { order:0; } .touch #menu .card > .big { order:1; } .touch .keys { display:none; } .touch .big { width:100%; margin-top:8px; }
+  .touch #surfhud { top:calc(62px + env(safe-area-inset-top)); } .freesurf #surfhud { top:calc(14px + env(safe-area-inset-top)) !important; } .freesurf #toasts { top:calc(20px + env(safe-area-inset-top)); }
   .touchonly { display:none; } .touch .touchonly { display:block; }
   @media (orientation:landscape) and (max-height:520px) {
     .touch #clock { flex:0 1 30%; }
@@ -111,6 +118,7 @@
   <div id="prompt" class="card"></div>
   <div id="job" class="card"></div>
   <div id="splash"></div>
+  <div id="surfhud"><div id="sscore">0</div><div id="scombo"></div><div id="smsg"></div><div id="stip"><span class="keys">W/S climb and drop · A/D speed up or stall for the barrel · Space for tricks</span><span class="touchonly">Up/down climbs and drops · left/right speeds up or stalls for the barrel · TRICK at the lip or in the air</span></div></div>
   <div id="touch"><div id="joy"><div id="ring"><div id="stick"></div></div></div><button class="tbtn" id="actbtn">USE</button><button class="tbtn" id="driftbtn">DRIFT</button><button class="tbtn" id="hornbtn">📣</button><button class="tbtn" id="exitbtn">GET OUT</button></div>
 </div>
 <div id="dialog" class="card"><h3 id="dname"></h3><p id="dtext"></p><div id="choices"></div></div>
@@ -124,18 +132,20 @@
     <li><b>Hustle art.</b> Take a painting instead of rent, then hold it, haggle, swap it, or drive it to the gallery.</li>
     <li><b>Drive.</b> The Land Rover, Tacoma and F-250 are out front. Keys are in all of them. It's that kind of house.</li>
     <li><b>Take jobs.</b> Green 📱 markers around town. Watch out for Linda from Parking Enforcement.</li>
-    <li><b>Surf, eat tikka, prep the Big Party,</b> and don't let the vibes hit zero.</li>
+    <li><b>Surf.</b> Get barreled, launch airs, shoot the pier, dodge Kevin.</li>
+    <li><b>Eat tikka, prep the Big Party,</b> and don't let the vibes hit zero.</li>
   </ul>
   <p class="keys" style="text-align:center"><b>WASD / arrows</b> move and drive · <b>E</b> interact · <b>F</b> get in/out · <b>Space</b> drift · <b>H</b> honk · <b>Q</b> drink a coffee</p>
   <p class="touchonly" style="text-align:center">Left thumb moves and steers. Tap the prompt or <b>USE</b> to interact. Tap a coffee you're carrying to drink it.</p>
   <button class="big" id="contbtn" style="display:none"></button>
   <button class="big" id="startbtn">Open the house</button>
+  <button class="big" id="surfbtn">Just surf 🏄</button>
   <div class="fine">Unofficial fan game made with love. Not affiliated with Dear Tomorrow or Un Mar de Colores. A few friends of the house appear as themselves; everything they say is made up.</div>
 </div></div>
 <div id="summary" class="screen" style="display:none"><div class="card">
   <h1 class="serif" id="sumtitle"></h1><h2 id="sumsub"></h2><div id="sumbody"></div>
   <button class="big" id="nextbtn"></button>
 </div></div>
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>

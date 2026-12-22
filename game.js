@@ -389,9 +389,11 @@ box(280, .1, 17.6, 0xecd9a5, 0, .02, 84.6).castShadow = false;
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 160), new THREE.MeshLambertMaterial({ color: 0x2fa3b8, transparent: true, opacity: .88 }));
 sea.rotation.x = -Math.PI / 2; sea.position.set(0, .09, 173); scene.add(sea);
 box(280, .03, 1.2, 0xf7fbfb, 0, .1, 93.4).castShadow = false;
-const waves = [0, 1, 2].map(i => { const w = box(84, .9, 1.8, 0x8fdbe6, 1, .25, 104 + i * 13, scene); box(84, .25, .7, 0xffffff, 0, .45, -.5, w); w.castShadow = false; return w; });
-box(3, .25, 62, WOOD, -31, 2.4, 111); for (let z = 82; z <= 142; z += 4) for (const x of [-32.2, -29.8]) box(.3, 2.5, .3, DARKWOOD, x, 1.2, z);
-label('PIER', -31, 2.56, 86, 4, { flat: true, rot: Math.PI, fg: '#fffdf6' });
+const waves = [0, 1, 2].map(i => { const sh = new THREE.Shape(); sh.moveTo(-2.6, 0); sh.quadraticCurveTo(-.5, .1, 0, 1.5); sh.quadraticCurveTo(1.6, 1.1, 4.5, 0); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 260, bevelEnabled: false, curveSegments: 5 }); g.translate(0, 0, -130); g.rotateY(-Math.PI / 2); const w = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x3fb0c0 })); w.position.set(0, .05, 104 + i * 13); scene.add(w); box(260, .16, .5, 0xffffff, 0, 1.45, 0, w).castShadow = false; return w; });
+box(4.6, .35, 62, WOOD, -31, 5.7, 111); for (const x of [-33.2, -28.8]) { box(.1, .1, 62, 0xf5f0e6, x, 6.8, 111); for (let z = 80.5; z <= 142; z += 3.5) box(.08, 1, .08, 0xf5f0e6, x, 6.3, z).castShadow = false; }
+for (const z of [82, 86, 90, 111, 115, 119, 123, 127, 131, 135, 139]) { box(4.6, .3, .3, DARKWOOD, -31, 5.3, z); for (const x of [-32.8, -29.2]) box(.4, 5.6, .4, DARKWOOD, x, 2.7, z); }  // the gap is where the surfers go
+label('PIER', -31, 5.92, 86, 4, { flat: true, rot: Math.PI, fg: '#fffdf6' });
 box(2.2, 1.6, 2.2, 0x8fd0e8, 14, 2.6, 82); box(2.8, .15, 2.8, 0xf5f0e6, 14, 3.5, 82); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(.15, 1.8, .15, 0xf5f0e6, 14 + dx, .9, 82 + dz);
 for (const [x, z, c] of [[-12, 86, 0xff7a59], [6, 89, 0xffc93c], [24, 87, 0x5fb3a8], [-22, 90, 0xff5fa2]]) { box(.08, 1.9, .08, 0xffffff, x, .95, z);
   const u = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), mat(c)); u.position.set(x, 2, z); u.castShadow = true; scene.add(u); box(1.8, .04, .9, c, x + .4, .1, z + 1.1); }
@@ -436,7 +438,7 @@ armBoard.visible = rideBoard.visible = false;
 ryder.userData.armLock = true; ryder.userData.armR.rotation.x = -.9;
 scene.add(ryder);
 const player = { x: -3, z: 11, floor: 0, y: 0, boost: 0, board: false };
-let riding = null, surfCount = 0;
+let surfCount = 0;
 
 // tenants. Brandon is real (hi Brandon); the other studio artists are fictional.
 const headphones = g => { box(.5, .07, .12, 0x111111, 0, 2.1, 0, g); box(.09, .24, .22, 0x111111, -.26, 1.76, 0, g); box(.09, .24, .22, 0x111111, .26, 1.76, 0, g); };
@@ -772,7 +774,7 @@ function startDay() {
   daily = {}; hot = pick(Object.keys(GENRES)); cold = pick(Object.keys(GENRES).filter(g => g !== hot)); collectorT = 25;
   paintings.forEach(p => { const k = rand(.75, 1.45); p.base *= k; p.lo = Math.round(p.lo * k / 5) * 5; p.hi = Math.round(p.hi * k / 5) * 5; });
   if (collector) { scene.remove(collector.obj); interact.splice(interact.indexOf(collector.inter), 1); collector = null; }
-  resetTown(); showPartyTasks(); umdcDue += 120; surfCount = 0; riding = null; player.board = false;
+  resetTown(); showPartyTasks(); umdcDue += 120; surfCount = 0; clearSurf(); player.board = false;
   booth.visible = false;
   if (brandon.dj) { brandon.dj = false; brandon.floor = 1; U.add(brandon.obj); brandon.obj.position.set(brandon.x, 0, brandon.z); }
   stats = { cash: 0, needs: 0, missed: 0, trouble: 0, rent: 0, sold: 0, waves: 0, jobs: 0 };
@@ -781,7 +783,7 @@ function startDay() {
   ARTISTS.forEach(a => { a.due += a.rent; a.need = null; a.snooze = 0; a.mood = clamp(a.mood, 45, 80); a.obj.userData.setBubble(null); });
   inv.length = 0; drawInv(); Object.assign(player, { x: -3, z: 11, floor: 0, y: 0, boost: 0 });
   state = 'play'; $('hud').style.display = 'block';
-  toast(isParty ? `Day ${day}. TONIGHT IS THE BIG PARTY. Bills due: $${overhead}.` : `Day ${day}. Tonight: ${event.n}. Bills due: $${overhead}.`);
+  if (freeSurf) return; toast(isParty ? `Day ${day}. TONIGHT IS THE BIG PARTY. Bills due: $${overhead}.` : `Day ${day}. Tonight: ${event.n}. Bills due: $${overhead}.`);
   if (day === 1) { setTimeout(() => toast('Tip: artists pay their studio money happily right after you help them.'), 5000);
     setTimeout(() => toast('🎉 The Big Party is in 3 days. Pink rings are party prep.'), 10000);
     setTimeout(() => toast('🏄 The ocean is straight out the front gate, past the Transit Center and the tracks. Surfing restores vibes.'), 15000);
@@ -830,7 +832,7 @@ function drinkCoffee() {
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 let current = null;
-function doInteract() { if (current) current.act(); else if (driving) exitCar(); }
+function doInteract() { if (surf) surfTrick(); else if (current) current.act(); else if (driving) exitCar(); }
 // touch
 const joy = { x: 0, z: 0 };
 { const j = $('joy'), st = $('stick'); let ox = 0, oy = 0;
@@ -848,15 +850,16 @@ const joy = { x: 0, z: 0 };
 }
 const begin = saved => { $('menu').style.display = 'none'; if (saved) restore(saved); try { actx = new (window.AudioContext || window.webkitAudioContext)(); startMusic(); } catch { } startDay(); };
 $('startbtn').onclick = () => begin();
+$('surfbtn').onclick = () => { freeSurf = true; document.body.classList.add('freesurf'); begin(); clock = 70; Object.assign(player, { x: 45, z: 112, board: true }); camera.position.set(45, 14, 96); camYaw = Math.PI; toast('Wait for a wave to reach you, then pop up. The closer the timing, the better the drop.'); };
 { let sv; try { sv = JSON.parse(localStorage.getItem('deartmrw')); } catch { } if (sv && sv.day) { const b = $('contbtn'); b.style.display = ''; b.textContent = `Continue day ${sv.day}`; b.onclick = () => begin(sv); } }
 function save() { try { localStorage.setItem('deartmrw', JSON.stringify({ day: day + 1, vibes, bank, umdcDue, partyDone, djBooked, stock, jobsDone, left: partyLeft.map(t => t.l), art: paintings.map(({ mesh, ...p }) => p), who: ARTISTS.map(a => [a.due, a.mood]) })); } catch { } }
 function restore(v) { ({ day, vibes, bank, umdcDue, partyDone, djBooked, jobsDone } = v); Object.assign(stock, v.stock); partyLeft = PARTY_TASKS.flat().filter(t => v.left.includes(t.l)); v.art.forEach(hangArt); ARTISTS.forEach((a, i) => [a.due, a.mood] = v.who[i]); }
 
 // ------------------------------------------------------------ surf + music
-const catchable = () => player.board && !riding && player.z > 94.5 ? waves.find(w => Math.abs(w.position.z - .6 - player.z) < 1.6) : null;
-interact.push({ pos: player, floor: 0, r: 1, label: () => catchable() ? 'Pop up! 🏄' : null, act: () => { riding = catchable(); sfx(523, .12); } });
+const catchable = () => player.board && !surf && player.z > 99 ? waves.find(w => Math.abs(w.position.z - .6 - player.z) < 1.6) : null;
+interact.push({ pos: player, floor: 0, r: 1, label: () => catchable() ? 'Pop up! 🏄' : null, act: () => startRide(catchable()) });
 interact.push({ pos: new THREE.Vector3(0, 0, 80.2), floor: 0, r: 2.4, label: () => player.board ? 'Put the board back' : 'Borrow a surfboard 🏄 (Un Mar says it\'s cool)',
-  act: () => { player.board = !player.board; sfx(660, .08); if (player.board) toast('Paddle out past the foam, wait for a wave, and hit E to pop up.'); } });
+  act: () => { player.board = !player.board; sfx(660, .08); if (player.board) toast('Paddle out past the foam, wait for a wave to reach you, then pop up. Steer up and down the face.'); } });
 let musicGain, musicStep = 0, musicVol = 0;
 function note(f, dur, type, vol, f2) {
   const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
@@ -885,6 +888,128 @@ function updateMusic() {
   musicVol = v; musicGain.gain.setTargetAtTime(v, actx.currentTime, .15);
 }
 
+// ------------------------------------------------------------ surf: a real wave you steer on
+// Along-wave coordinate u is measured from the curl in the direction of travel; h is height on the face (0 trough, 1 lip).
+let surf = null, freeSurf = false, bestSurf = 0; try { bestSurf = +localStorage.getItem('deartmrw-surf') || 0; } catch { }
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const WCOL = 76, WROW = 20, WU0 = -26;
+const waveGeo = new THREE.BufferGeometry(), wPos = new Float32Array((WCOL + 1) * WROW * 3), wCol = new Float32Array((WCOL + 1) * WROW * 3);
+{ const idx = []; for (let c = 0; c < WCOL; c++) for (let r = 0; r < WROW - 1; r++) { if (r === 8 || r === 13) continue; const a = c * WROW + r, b = a + WROW; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  waveGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3)); waveGeo.setAttribute('color', new THREE.BufferAttribute(wCol, 3)); waveGeo.setIndex(idx); }
+const bigWave = new THREE.Mesh(waveGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
+bigWave.frustumCulled = false; bigWave.visible = false; scene.add(bigWave);
+const waveH = (u, H) => H * (1 - .62 * smooth(9, 46, u)) * (1 - .5 * smooth(-1.5, -9, u));
+function facePoint(h, u, H) { const k = waveH(u, H), a = clamp(h, 0, 1) * Math.PI / 2; return { y: k * (1 - Math.cos(a)), z: (-3.4 + 3.6 * Math.sin(a)) * k / 3 }; }
+function shapeWave() {
+  const s = surf, H = s.H * s.grow, deep = [.03, .27, .36], mid = [.07, .5, .56], hi = [.35, .8, .78], wh = [.96, .99, 1]; let o = 0;
+  for (let c = 0; c <= WCOL; c++) { const u = WU0 + c, k = waveH(u, H), foam = smooth(-.6, -4, u), q = smooth(-6, -1, u) * (1 - smooth(1.2, 5, u)), wx = s.curl + s.dir * u;
+    for (let r = 0; r < WROW; r++) { let y, z, col, f = foam;
+      if (r < 9) { const h = r / 8, p = facePoint(h, u, H); y = p.y; z = p.z; const st = Math.sin(wx * 1.9 + r * 1.3) * .5 + Math.sin(wx * .7 - r) * .5; col = h < .5 ? deep.map((v, i) => v + (mid[i] - v) * h * 2) : mid.map((v, i) => v + (hi[i] - v) * (h - .5) * 2); col = col.map(v => v * (1 + st * .13)); f = Math.max(f, r === 8 ? .55 * smooth(14, 2, u) : 0, r === 0 ? .25 : 0); }
+      else if (r < 14) { const b = (r - 9) / 4; y = k * Math.pow(1 - b, 1.5); z = .2 * k / 3 + b * 6.5; col = mid.map((v, i) => v + (deep[i] - v) * b); f *= 1 - b * .7; }
+      else { const b = (r - 14) / 5; y = k * (1 + .13 * Math.sin(b * Math.PI) * q - .5 * b * b * q); z = (.2 - 3.3 * b * q) * k / 3; col = hi; f = Math.max(f, b * .9); }
+      if (foam > 0) { const j = foam * .35; y += Math.sin(wx * 5 + r * 2 + T * 9) * j; z += Math.cos(wx * 4 + r * 3 + T * 7) * j; }
+      wPos[o] = wx; wPos[o + 1] = Math.max(-.2, y) + .06; wPos[o + 2] = z; for (let i = 0; i < 3; i++) wCol[o + i] = col[i] + (wh[i] - col[i]) * f; o += 3; } }
+  waveGeo.attributes.position.needsUpdate = waveGeo.attributes.color.needsUpdate = true; bigWave.position.z = s.z;
+}
+// spray
+const DROPS = 110, dropMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.17, 0), new THREE.MeshBasicMaterial({ color: 0xf6fdff }), DROPS), drops = Array.from({ length: DROPS }, () => ({ l: 0, x: 0, y: -9, z: 0, a: 0, b: 0, c: 0, s: 1 })), dropM = new THREE.Matrix4(); let dropI = 0;
+dropMesh.frustumCulled = false; dropMesh.visible = false; scene.add(dropMesh);
+function spray(x, y, z, n, p) { for (let i = 0; i < n; i++) Object.assign(drops[dropI++ % DROPS], { l: rand(.4, .95), x: x + rand(-.4, .4), y, z: z + rand(-.4, .4), a: rand(-1, 1) * p, b: rand(.6, 1.6) * p, c: rand(-1, .6) * p, s: rand(.6, 1.7) }); }
+function moveDrops(dt) { drops.forEach((d, i) => { d.l -= dt; if (d.l > 0) { d.b -= 9 * dt; d.x += d.a * dt; d.y += d.b * dt; d.z += d.c * dt; } dropM.makeScale(d.s, d.s, d.s).setPosition(d.x, d.l > 0 ? d.y : -50, d.z); dropMesh.setMatrixAt(i, dropM); }); dropMesh.instanceMatrix.needsUpdate = true; }
+
+function startRide(w) {
+  const off = Math.abs(w.position.z - .6 - player.z), set = Math.random() < .3, dir = joy.x < -.3 || keys.a || keys.arrowleft ? 1 : player.x < -70 ? 1 : -1;
+  surf = { dir, x: player.x, z: w.position.z, z0: w.position.z, H: set ? 3.9 : rand(2.7, 3.3), grow: .45, curl: player.x - dir * 4.6, v: off < .7 ? 7.2 : 5.6, h: .72, vh: -.5, t: 0, score: 0, combo: 0, comboT: 0, tube: 0, tubeBest: 0, air: null, best: '', sect: 5, burst: 0, next: 2.2, items: [], cool: 0, pier: false, msg: '', msgT: 0, over: null };
+  waves.forEach(q => q.visible = false); bigWave.visible = dropMesh.visible = true; document.body.classList.add('surfing'); ryder.rotation.order = 'YXZ'; rideBoard.rotation.y = -Math.PI / 2; $('actbtn').textContent = 'TRICK';
+  $('toasts').innerHTML = ''; say(off < .7 ? 'PERFECT DROP' : 'YOU\'RE UP!'); if (off < .7) trick('Perfect drop', 100); if (set) say('SET WAVE! IT\'S HUGE'); sfx(523, .12); player.board = true; player.floor = 0;
+}
+function clearSurf() {
+  if (!surf) return; surf.items.forEach(i => scene.remove(i.obj)); surf = null; bigWave.visible = dropMesh.visible = false; waves.forEach((w, i) => { w.visible = true; w.position.z = 118 + i * 13; }); document.body.classList.remove('surfing');
+  ryder.rotation.set(0, Math.PI, 0); rideBoard.rotation.y = 0; const u = ryder.userData; u.armL.rotation.z = u.armR.rotation.z = 0; u.armR.rotation.x = -.9; $('actbtn').textContent = 'USE'; if (surfHiss) surfHiss.f.frequency.value = 900;
+}
+function say(t) { surf.msg = t; surf.msgT = 1.5; }
+function trick(n, pts) { const s = surf, m = 1 + Math.min(s.combo, 12) * .25, p = Math.round(pts * m / 10) * 10; s.score += p; s.combo++; s.comboT = 4; say(`${n} +${p}`); sfx(500 + Math.min(s.combo, 12) * 70, .12); }
+function surfTrick() {
+  const s = surf; if (!s || s.over || s.cool > 0) return;
+  if (s.air) { s.air.want += Math.PI * 2; s.cool = .18; sfx(700, .1); return; }
+  const p = facePoint(s.h, s.x, s.H);
+  if (s.h > .7) { s.cool = .7; s.vh = -1.5; s.snap = .45; spray(s.x, s.H, s.z, 26, 4.5); trick(pick(['Snap off the lip', 'Lip bash', 'Vertical-ish hit']), 120); s.v = Math.max(4.4, s.v - .5); }
+  else { s.cool = 1.1; s.v = Math.min(10, s.v + 1.7); spray(s.x, .4, s.z - 2, 10, 2.5); sfx(420, .1); if (s.msgT <= 0) say('PUMP!'); }
+}
+function wipe(msg) { const s = surf; if (s.over) return; s.over = { t: 1.7, wiped: true, msg }; say('WIPEOUT'); spray(s.x, 1.2, s.z - 1.5, 50, 5.5); sfx(120, .5, 'sawtooth'); }
+function kick(msg) { const s = surf; if (!s.over) { s.over = { t: 1.2, wiped: false, msg }; say('KICK OUT!'); } }
+const PIER = -31;
+function surfItem() {
+  const s = surf, kevin = s.t > 5 && Math.random() < .36, x = s.x + s.dir * 21; if (Math.abs(x - PIER) < 6 || Math.abs(x) > 122) return;
+  const obj = new THREE.Group(), h = kevin ? rand(.12, .6) : rand(.12, .92);
+  if (kevin) { const k = makePerson({ shirt: 0xffc93c, hair: 0xd9a05b, pants: 0x3b6fb5 }); k.scale.setScalar(.8); k.rotation.y = Math.PI; k.userData.armL.rotation.z = -2.4; k.userData.armR.rotation.z = 2.4; obj.add(k); box(2.4, .12, .7, 0x4fd1ff, 0, 0, 0, obj); }
+  else { addBubble(obj, .8); obj.userData.setBubble(pick(['🌮', '🌮', '🍩', '🍛'])); }
+  scene.add(obj); s.items.push({ obj, x, h, kevin, passed: false });
+}
+let surfHiss = null;
+function updateSurfSound() {
+  if (!actx) return; if (!surfHiss) { const b = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); n.buffer = b; n.loop = true; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; n.connect(f).connect(g).connect(actx.destination); n.start(); surfHiss = { f, g }; }
+  const v = state === 'menu' || state === 'summary' ? 0 : surf ? .13 + (surf.inTube ? .08 : 0) : clamp((player.z - 60) / 45, 0, 1) * (.05 + .02 * Math.sin(T * 1.3)); surfHiss.g.gain.setTargetAtTime(v, actx.currentTime, .2); if (surf) surfHiss.f.frequency.setTargetAtTime(surf.inTube ? 380 : 700 + surf.v * 130, actx.currentTime, .1);
+}
+function updateSurf(dt) {
+  const s = surf, d0 = (s.x - s.curl) * s.dir; s.t += dt; s.cool -= dt; s.snap = (s.snap || 0) - dt; s.msgT -= dt; s.comboT -= dt; if (s.comboT <= 0 && !s.air) s.combo = 0;
+  s.grow = Math.min(1, s.grow + dt * .6); s.z = s.z0 + (Math.min(s.z0, 99) - s.z0) * Math.min(1, s.t / 34); moveDrops(dt);
+  const c = s.curl + s.dir * .2; if (Math.random() < dt * 34) spray(c - s.dir * rand(0, 5), rand(.3, waveH(0, s.H) * .7), s.z - rand(1, 3.6), 1, 2.6);
+  const up = clamp((keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.z, -1, 1), side = clamp((keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joy.x, -1, 1), fwd = side * -s.dir;   // camera looks out to sea, so screen-right is north (-x)
+  // the curl chases you, and now and then a whole section folds at once
+  s.sect -= dt; if (s.sect <= 0 && s.t < 30) { s.sect = rand(6, 9); s.burst = 1.3; if (!s.over && !s.air) say('SECTION! GO GO GO'); } s.burst -= dt;
+  s.curl += s.dir * (5.2 + s.t * .035 + (s.burst > 0 ? 2.6 : 0)) * dt;
+  let py, pz;
+  if (s.over) { s.v *= Math.exp(-dt * (s.over.wiped ? 2.5 : .8)); s.x += s.dir * s.v * dt; s.over.t -= dt; }
+  else {
+    if (s.air) { const a = s.air; a.vy -= 9.5 * dt; a.y += a.vy * dt; a.t += dt; a.rot = Math.min(a.want, a.rot + 8.2 * dt); s.x += s.dir * s.v * dt;
+      if (a.y <= 0 && a.vy < 0) { const left = a.want - a.rot, n = Math.round(a.rot / (Math.PI * 2)); s.air = null; s.h = .9; s.vh = -1; s.cool = .3; spray(s.x, s.H, s.z, 22, 3.5); if (left > 1.3) wipe('You landed that 360 at roughly 240.'); else trick(n ? `${n * 360} air` : pick(['Clean air', 'Big floaty air']), 90 + a.t * 90 + n * 260); } }
+    else {
+      s.v += (fwd > 0 ? 2.6 * fwd : 4.2 * fwd) * dt - s.vh * 1.3 * dt - (s.v - 5.35) * .34 * dt - (s.h < .06 ? .9 * dt : 0) + (d0 > 1 && d0 < 6 ? .35 * dt : 0) - (d0 > 13 ? 1.1 * dt : 0); s.v = clamp(s.v, 2, 10.5);
+      const tv = up ? up * 1.25 : (.42 - s.h) * .5; s.vh += (tv - s.vh) * Math.min(1, dt * 5.5); s.h += s.vh * dt; s.x += s.dir * s.v * dt; if (s.h < 0) { s.h = 0; s.vh = 0; }
+      if (s.h >= 1) { if (s.vh > .8 && s.v > 4.5) { s.air = { y: .01, vy: 3.1 + s.vh * 1.3 + Math.max(0, s.v - 5) * .45, t: 0, rot: 0, want: 0 }; spray(s.x, s.H, s.z, 24, 4); say('AIR! TAP TO SPIN'); sfx(620, .2); } else { s.h = 1; s.vh = Math.min(0, s.vh); } }
+      if (Math.random() < dt * (6 + Math.abs(s.vh) * 16)) { const p = facePoint(s.h, 4, s.H); spray(s.x - s.dir * 1.1, p.y + .2, s.z + p.z, 1, 1.6); }
+      const d = (s.x - s.curl) * s.dir; s.inTube = d < 2.6 && d > -1.6 && s.h > .06 && s.h < .76;
+      if (s.inTube) { s.tube += dt; s.score += 170 * dt * (1 + Math.min(s.combo, 12) * .25); s.comboT = 4; if (s.msgT <= 0 || /TUBE/.test(s.msg)) { s.msg = `IN THE TUBE ${s.tube.toFixed(1)}s`; s.msgT = .3; } }
+      else if (s.tube > 0) { s.tubeBest = Math.max(s.tubeBest, s.tube); if (s.tube > .5 && d >= 2.6) trick(s.tube > 2.5 ? 'SPIT OUT OF THE BARREL' : 'Barrel', 120 + s.tube * 130); s.tube = 0; }
+      if (d < -1.6) wipe('The barrel closed. You were in it. It was beautiful in there.'); else if (d < .4 && s.h >= .8) wipe('The lip landed directly on your hat.'); else if (d > 20) kick('You outran the entire wave. It waved goodbye.');
+      if (s.t > 34) kick('You rode it until there was no more wave.'); if (Math.abs(s.x) > 122) kick(s.x < 0 ? 'You surfed to the harbor. That is, technically, a commute.' : 'You ran out of Oceanside.');
+    }
+    // shoot the pier
+    const pd = (PIER - s.x) * s.dir; if (!s.pier && pd > 0 && pd < 24 && s.msgT < .4) { s.msg = pd < 15 ? 'STAY LOW! PIER!' : 'PIER AHEAD: GET LOW'; s.msgT = .4; }
+    if (!s.pier && pd <= 0 && pd > -4) { s.pier = true; if (s.air || s.h > .5) wipe('That was the pier. It has been there since 1888.'); else trick('SHOT THE PIER', 600); }
+    s.next -= dt; if (s.next <= 0) { s.next = rand(1.5, 2.7); surfItem(); }
+    for (const i of s.items) { const dx = (i.x - s.x) * s.dir, dh = Math.abs(i.h - s.h); if (i.passed || i.gone) continue;
+      if (dx < 1.1 && dx > -1 && !s.air && dh < (i.kevin ? .2 : .24)) { i.gone = true; if (i.kevin) { wipe('You hit Kevin. Kevin is fine. Kevin is thrilled, actually.'); } else { scene.remove(i.obj); trick('Snack', 70); spray(i.x, 1, s.z, 6, 2); } }
+      else if (dx <= -1) { i.passed = true; if (i.kevin) s.air ? trick('CLEARED KEVIN', 400) : dh < .4 && trick('"KEVIN!!"', 90); } }
+  }
+  for (const i of s.items) { const u = (i.x - s.curl) * s.dir, p = facePoint(i.h, u, s.H * s.grow); i.obj.position.set(i.x, p.y + .15, s.z + p.z - .3); i.obj.visible = !i.gone || i.kevin; if (i.kevin) i.obj.rotation.z = Math.sin(T * 5) * .2; }
+  // pose
+  const u = Math.max(0, (s.x - s.curl) * s.dir), p = facePoint(s.h, u, s.H * s.grow), a = s.air; py = p.y + (a ? a.y : 0); pz = p.z; const ang = s.h * Math.PI / 2, R = ryder, U2 = R.userData;
+  if (s.over && s.over.wiped) { py = Math.max(-.6, py * .4 + Math.sin(s.over.t * 5) * .5); R.rotation.x += dt * 9; R.rotation.z += dt * 6; }
+  else { R.rotation.y = Math.PI + (a ? a.rot : (s.snap > 0 ? Math.sin(s.snap / .45 * Math.PI) * 1.5 * s.dir : 0)); R.rotation.x = a ? .15 : ang * (s.inTube ? .2 : .72); R.rotation.z = -s.dir * clamp(s.vh * .42 + (fwd < 0 ? .22 : 0), -.6, .7); }
+  R.position.set(s.x, py + .16, s.z + pz - .15); const cr = s.inTube || s.h < .25 && Math.abs((PIER - s.x)) < 9; R.scale.y += ((cr ? .56 : .92) - R.scale.y) * Math.min(1, dt * 10); U2.legL.rotation.x = -.35; U2.legR.rotation.x = .35; U2.armL.rotation.z = -1.25 + Math.sin(T * 6) * .15; U2.armR.rotation.z = 1.25 + Math.cos(T * 5) * .15; U2.armR.rotation.x = 0;
+  armBoard.visible = false; rideBoard.visible = !(s.over && s.over.wiped); player.x = s.x; player.z = s.z; player.y = 0; shapeWave();
+  if (s.over && s.over.t <= 0) finishRide();
+}
+function finishRide() {
+  const s = surf, sc = Math.round(s.score), rec = sc > bestSurf; ryder.scale.y = 1; if (rec) { bestSurf = sc; try { localStorage.setItem('deartmrw-surf', sc); } catch { } }
+  surfCount++; stats.waves++; const vib = Math.max(2, 8 - surfCount) + Math.min(6, Math.floor(sc / 500)), tip = freeSurf ? 0 : Math.min(40, Math.floor(sc / 100)); if (!freeSurf) { addVibes(vib); if (tip) addCash(tip); }
+  const j = clamp(3 + sc / 420, 3, 9.8), judges = `Mario: ${j.toFixed(1)}. Charlie: ${pick(['woof', 'also woof', 'asleep', 'ran into the water'])}. The seagull: ${clamp(j - rand(1, 4), .5, 9).toFixed(1)}, "derivative."`;
+  const need = step() && step().k === 'surf' ? step().n : 0, win = need && sc >= need;
+  const again = () => { clearSurf(); if (win) nextStep(); player.board = true; player.x = 45; player.z = 112; };
+  dialog(`${sc.toLocaleString()} points${rec ? ' · NEW BEST!' : ` · best ${bestSurf.toLocaleString()}`}`, `${s.over.msg} ${judges}${s.tubeBest > .5 ? ` Longest barrel: ${s.tubeBest.toFixed(1)}s.` : ''}${tip ? ` People on the beach threw $${tip}.` : ''}${need && !win ? ` You need ${need.toLocaleString()} to win.` : ''}`,
+    [['Paddle back out 🏄', again], freeSurf ? ['Back to the menu', () => location.reload()] : ['Head in', () => { clearSurf(); if (win) nextStep(); player.board = false; player.x = clamp(player.x, -110, 110); player.z = 90; }]]);
+}
+function surfHud() { const on = surf && (state === 'play' || state === 'dialog'), e = $('surfhud'); e.style.display = on && state === 'play' ? 'block' : 'none'; if (!on) return; const s = surf;
+  $('sscore').textContent = Math.round(s.score).toLocaleString(); $('scombo').textContent = s.combo > 1 ? `x${(1 + Math.min(s.combo, 12) * .25).toFixed(2)}` : ''; $('smsg').textContent = s.msgT > 0 ? s.msg : ''; $('stip').style.display = s.t < 6 && surfCount < 2 ? 'block' : 'none'; }
+function updateWaves(dt) { if (surf) return; for (const w of waves) { w.position.z -= dt * 5.5; w.position.y = .02 + Math.sin(T * 2 + w.position.z) * .08; w.scale.y = clamp((146 - w.position.z) / 26, .3, 1) * clamp((w.position.z - 90) / 9, .2, 1); if (w.position.z < 92) w.position.z = 131 + Math.random() * 8; } }
+const camLook = new THREE.Vector3();
+function surfCam(dt) { const s = surf, tall = camera.aspect < 1, tube = s.inTube && !s.over, k = 1 - Math.exp(-dt * 4.5), y = ryder.position.y, D = s.dir;
+  const cx = s.x + D * (tube ? 8.5 : tall ? .8 : 1.5), cy = tube ? 1.35 : 2.9 + (s.air ? s.air.y * .8 : 0), cz = s.z - (tube ? 3.7 : tall ? 12.8 : 11); if (!s.cam) { s.cam = true; camera.position.set(cx - D * 3, cy + 5, cz - 7); camLook.set(s.x, 1.5, s.z); }
+  camera.position.x += (cx - camera.position.x) * Math.min(1, k * 1.8); camera.position.y += (cy - camera.position.y) * k; camera.position.z += (cz - camera.position.z) * k;
+  camLook.x += (s.x + D * (tube ? -1 : tall ? .5 : 1.6) - camLook.x) * Math.min(1, k * 2); camLook.y += (1.3 + y * .35 + (s.air ? .9 + s.air.y * .6 : 0) - camLook.y) * Math.min(1, k * 1.6); camLook.z = s.z; camera.lookAt(camLook); camYaw = Math.PI; }
+
 // ------------------------------------------------------------ driving
 const STATIONS = [{ n: 'KELP 101.7, all whales, all the time', s: [110, 146.8, 164.8, 220, 246.9, 293.7] }, { n: 'Radio Mañana, surf cumbia', s: [329.6, 392, 440, 493.9, 587.3, 659.3] }, { n: 'The Marine Layer 88.3, slow and foggy', s: [220, 277.2, 329.6, 415.3, 440, 554.4] }];
 function parkCollider(v) {
@@ -894,7 +1019,7 @@ function parkCollider(v) {
 }
 function placeCar(v) { v.obj.position.set(v.x, v.y, v.z); v.obj.rotation.set(0, v.h - Math.PI / 2, v.y > 0 ? clamp(v.vy * .05, -.3, .3) : 0, 'YXZ'); }
 const nearCar = () => player.floor ? null : vehicles.find(v => Math.hypot(v.x - player.x, v.z - player.z) < v.len / 2 + 1.4);
-vehicles.forEach(v => { parkCollider(v); interact.push({ pos: v.obj.position, floor: 0, r: v.len / 2 + 1.4, label: () => driving || riding ? null : `Drive ${v.n} 🔑`, act: () => enterCar(v) }); });
+vehicles.forEach(v => { parkCollider(v); interact.push({ pos: v.obj.position, floor: 0, r: v.len / 2 + 1.4, label: () => driving || surf ? null : `Drive ${v.n} 🔑`, act: () => enterCar(v) }); });
 let engine = null, lastHi = '';
 function enterCar(v) {
   driving = v; parkCollider(v); player.board = false; ryder.visible = false; v.radio = pick(STATIONS); document.body.classList.add('driving');
@@ -982,6 +1107,7 @@ const go = (at, t, say) => ({ k: 'go', at: SP[at], t, say }), stay = (at, t, sec
 const JOBS = [
   { id: 'gull', n: 'Gull Getaway', at: [-6.5, 14.3], who: 'Ryder\'s phone', pay: 60, time: 100, intro: 'The Very Confident Seagull has stolen your clipboard. THE clipboard. Get in a car and run him down (respectfully).', steps: [{ k: 'chase', t: 'Catch the seagull with your clipboard!' }], win: 'Clipboard recovered. It has been annotated. Some of his notes are good.' },
   { id: 'wind', n: 'Wind in the Jowls', at: [-20, 14.3], who: 'Truffles, via a note in Will\'s handwriting', pay: 50, time: 90, intro: '"Truffles needs to go FAST. Window down. 15 seconds of real speed, total. She\'ll know if you\'re faking."', steps: [{ k: 'speed', v: 13, sec: 15, t: 'Drive FAST for Truffles' }, go('home', 'Bring Truffles home')], win: 'Truffles\' ears have reached a new hairstyle. She is at peace.' },
+  { id: 'contest', n: 'The Dear Tomorrow, Invitational', at: [-7, 81], who: 'Mario, with a whistle', pay: 100, time: 260, intro: '"It\'s a surf contest! The judges are me, Charlie, and a seagull. Score 1,500 in one wave to win. The seagull is VERY tough."', steps: [{ k: 'surf', n: 1500, at: [0, 82], t: 'Score 1,500 on one wave (boards are on the rack)' }], win: 'You win! The trophy is a flip-flop on a brick. It is the most beautiful thing you own.', vibes: 12 },
   { id: 'field', n: 'Brandon\'s Field Recordings', at: [-12.5, 14.3], who: 'Brandon', pay: 80, time: 190, intro: '"Need you to grab some sounds for the track. The rails, the ocean, and the sizzle at Señor Seagull\'s. Park, hold still, and do NOT breathe on the mic."', steps: [stay('tracks', 'Record the train tracks', 3, 'Got it: rails humming in B flat.'), stay('pier', 'Record the ocean by the pier', 3, 'Got it: waves, plus one guy yelling "KEVIN."'), stay('taco', 'Record the taco sizzle', 3, 'Got it: the wettest sizzle ever recorded.'), go('home', 'Bring the recordings to Brandon')], win: '"Oh my god. Kevin is the hook." Brandon is already vibing.' },
   { id: 'stunt', n: 'Guigo\'s Stunt Reel', at: [15, 14.3], who: 'Guigo', pay: 90, time: 170, intro: '"I need three jumps. There are ramps at the beach, on Cleveland, and one that goes over the train tracks. Yes, really. No, I don\'t have a permit. Act natural."', steps: [{ k: 'jump', n: 3, t: 'Hit ramps at speed', at: [60, 84] }, go('home', 'Get the footage back to Guigo')], win: '"Beautiful. The lens cap was on. But BEAUTIFUL."' },
   { id: 'taco', n: 'Taco Emergency', at: [2, -33.9], who: 'Señor Seagull', pay: 95, time: 105, intro: 'He squawks and hands you a bag. The receipt reads: therapy speaker box, lighthouse, bus driver. Tacos have a half-life. Go.', steps: [go('therapy', 'Tacos to Drive-Thru Therapy', '"And how does this taco make you feel?" "Good."'), go('harbor', 'Tacos to the lighthouse', 'A hand emerges from the lighthouse, takes the tacos, and withdraws.'), go('depot', 'Tacos to the bus driver', 'The bus is now 40 minutes later than it was.')], win: 'All tacos delivered at an acceptable temperature. He tips you one (1) fry.' },
@@ -1026,6 +1152,7 @@ function updateJob(dt) {
   else if (s.k === 'stay') { if (d < 5.5 && sp < 1) job.p += dt; extra = d < 5.5 ? (sp < 1 ? `🎙️ ${Math.max(0, s.sec - job.p).toFixed(1)}s` : 'Stop and hold still') : `${Math.round(d)}m`; if (job.p >= s.sec) nextStep(); }
   else if (s.k === 'speed') { need = !driving; if (sp > s.v) job.p += dt; extra = `${Math.floor(job.p)}/${s.sec}s${sp > s.v ? ' 💨' : ' · FASTER'}`; if (job.p >= s.sec) nextStep(); }
   else if (s.k === 'jump') { need = !driving; extra = `${job.jumps}/${s.n} jumps`; if (job.jumps >= s.n) nextStep(); }
+  else if (s.k === 'surf') extra = `best ${bestSurf.toLocaleString()}`;
   else if (s.k === 'evade') { need = !driving; if (driving || job.p > 0) job.p += dt; heat = 2.5; extra = `${Math.max(0, Math.ceil(s.sec - job.p))}s to go`; if (job.p >= s.sec) nextStep(); }
   else if (s.k === 'chase') { need = !driving; const w = FLY[job.w % FLY.length], dx = w[0] - thief.position.x, dz = w[1] - thief.position.z, l = Math.hypot(dx, dz), v = d > 40 ? 5 : d > 22 ? 9.5 : 12; if (l < 1.5) job.w++; else { thief.position.x += dx / l * v * dt; thief.position.z += dz / l * v * dt; } thief.position.y = 1.2 + Math.sin(T * 9) * .3; thief.rotation.y = Math.atan2(dx, dz); thief.rotation.z = Math.sin(T * 14) * .25; extra = `${Math.round(d)}m`; if (d < 4) nextStep(); }
   if (!job) return; if (job.t <= 0) return failJob('Out of time.'); const j = $('job'), st = step(); j.style.display = 'block';
@@ -1036,7 +1163,7 @@ function updateJob(dt) {
 const bakedMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 function bake(parent) {
   const B = {}, walls = new Set([...wallMeshes[0], ...wallMeshes[1]]);
-  for (const c of [...parent.children]) { const m = c.material; if (!c.isMesh || c.children.length || walls.has(c) || waves.includes(c) || c === linda.lt || Array.isArray(m) || !m.isMeshLambertMaterial || m.map || m.transparent) continue;
+  for (const c of [...parent.children]) { const m = c.material; if (!c.isMesh || c.children.length || walls.has(c) || waves.includes(c) || c === linda.lt || Array.isArray(m) || !m.isMeshLambertMaterial || m.vertexColors || m.map || m.transparent) continue;
     c.updateMatrix(); const g = (c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone()).applyMatrix4(c.matrix), key = `${Math.floor(c.position.x / 45)},${Math.floor(c.position.z / 45)},${c.castShadow}`; (B[key] ||= { cast: c.castShadow, l: [] }).l.push([g, m.color]); parent.remove(c); }
   for (const k in B) { const { cast, l } = B[k], n = l.reduce((a, [g]) => a + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
     for (const [g, c] of l) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); for (let i = 0; i < g.attributes.position.count; i++) C.set([c.r, c.g, c.b], (o + i) * 3); o += g.attributes.position.count; }
@@ -1063,10 +1190,10 @@ function updatePlayer(dt) {
     if (m > 1) { mx /= m; mz /= m; }
     { const c = Math.cos(ctrlYaw), sn = Math.sin(ctrlYaw); [mx, mz] = [mx * c + mz * sn, -mx * sn + mz * c]; }
     const wet = player.z > 93.5;
-    const sp = riding ? 4 : wet ? 3.4 : (player.boost > 0 ? 8.5 : 5.4) * (onStairs(player) ? .7 : 1);
+    const sp = wet ? 5 : (player.boost > 0 ? 8.5 : 5.4) * (onStairs(player) ? .7 : 1);
     // sub-step so thin walls can't be tunneled
     for (let i = 0; i < 2; i++) { player.x += mx * sp * dt / 2; player.z += mz * sp * dt / 2; collide(player, .35, colliders[player.floor]); }
-    player.x = clamp(player.x, -128, 128); player.z = clamp(player.z, -34.8, player.board ? 120 : 93);
+    player.x = clamp(player.x, -128, 128); player.z = clamp(player.z, -34.8, player.board ? 126 : 93);
     ryder.rotation.y = Math.atan2(mx, mz);
   }
   if (onStairs(player)) { player.y = (player.x - 2) / 5 * 3; player.floor = player.y > 1.5 ? 1 : 0; } else player.y = player.floor * 3;
@@ -1074,15 +1201,12 @@ function updatePlayer(dt) {
   // surfing
   const wet = player.z > 93.5; let sy = 0;
   if (player.board && player.z < 71) { player.board = false; toast('Ryder walks the board back to the rack like a responsible adult. (Teleportation is a management skill.)'); }
-  if (riding) { player.z = riding.position.z - .9; sy = .75; ryder.rotation.y = Math.PI + Math.sin(T * 3) * .25;
-    if (player.z <= 94.6) { riding = null; surfCount++; stats.waves++; addVibes(Math.max(2, 9 - surfCount * 2)); sfx(784, .1); setTimeout(() => sfx(1175, .2), 100);
-      toast(pick(['🏄 Clean ride. A pelican nodded at you.', '🏄 Ryder gets barreled (emotionally). Vibes restored.', '🏄 You surfed holding a clipboard. Legend.', '🏄 Somewhere, Mario felt that one.', '🏄 Party wave! Well. Party of one.'])); } }
-  else if (wet) sy = .12 + Math.sin(T * 2.5) * .08;
+  if (wet) sy = (player.board ? .3 : .12) + Math.sin(T * 2.5) * .08;
   armBoard.visible = player.board && !wet; rideBoard.visible = player.board && wet;
   ryder.position.set(player.x, player.y + sy, player.z); animPerson(ryder, moving && !wet, T * (player.boost > 0 ? 1.5 : 1));
 }
 function updateSim(dt) {
-  const hs = job ? .3 : 1; clock += dt * hs; const evMult = eventOn ? .55 : 1;
+  const hs = job || surf || player.z > 93.5 ? .3 : 1; clock += dt * hs; const evMult = eventOn ? .55 : 1;
   // artist needs
   needTimer -= dt * hs;
   const active = ARTISTS.filter(a => a.need);
@@ -1143,7 +1267,6 @@ function updateSim(dt) {
   for (const r of regulars) { if (!r.update(dt, T)) { r.wait -= dt; if (r.wait <= 0) { r.wait = rand(2, 8); r.goTo(pick(ROAM)); } } }
   truffles.obj.userData.tail.rotation.y = Math.sin(T * 10) * .5; truffles.obj.userData.setBubble(truffCool <= 0 ? '🐾' : null); truffles.obj.userData.bubble.scale.setScalar(.7);
   // waves roll in
-  for (const w of waves) { w.position.z -= dt * 5.5; w.position.y = .25 + Math.sin(T * 2 + w.position.z) * .08; if (w.position.z < 94 && w !== riding) w.position.z = 134 + Math.random() * 8; }
   // the Coaster
   trainT -= dt;
   if (!trainOn && trainT <= 0 && !(player.z > 51 && player.z < 55.5)) { trainOn = true; trainWarned = false; train.position.x = -190; if (player.z > 20 && player.z < 80) { sfx(311, .7, 'sawtooth'); sfx(370, .7, 'sawtooth'); } }
@@ -1169,16 +1292,17 @@ function updateView(dt) {
   if (player.z > 26) yawT = Math.PI; else if (player.z < 22) yawT = 0;
   { const want = driving ? driving.h + Math.PI : yawT; let df = (want - camYaw) % (Math.PI * 2); if (df > Math.PI) df -= Math.PI * 2; if (df < -Math.PI) df += Math.PI * 2; camYaw += df * (1 - Math.exp(-dt * (driving ? 3 : 3.5))); }
   const far = player.z > 72 || player.z < -18, h = driving ? 8.2 : cut ? 10 : far ? 15 : 13, d = driving ? 11.5 : cut ? 7.5 : far ? 14 : 12;
+  if (surf) surfCam(dt); else {
   const ox = Math.sin(camYaw) * d, oz = Math.cos(camYaw) * d;
   const tx = player.x, ty = player.y + 1, tz = player.z, k = 1 - Math.exp(-dt * (driving ? 9 : 5));
   camera.position.x += (tx + ox - camera.position.x) * k; camera.position.y += (ty + h - camera.position.y) * k; camera.position.z += (tz + oz - camera.position.z) * k;
-  camera.lookAt(camera.position.x - ox * (driving ? 1.5 : 1), camera.position.y - h, camera.position.z - oz * (driving ? 1.5 : 1));
+  camera.lookAt(camera.position.x - ox * (driving ? 1.5 : 1), camera.position.y - h, camera.position.z - oz * (driving ? 1.5 : 1)); }
   // day cycle
   const t = clock / DAY_LEN, night = clamp((t - .62) / .33, 0, 1);
   const sky = new THREE.Color(0xbfe3f5).lerp(new THREE.Color(0xf6b27a), clamp((t - .5) / .25, 0, 1)).lerp(new THREE.Color(0x27294f), clamp((t - .78) / .2, 0, 1));
   scene.background.copy(sky); scene.fog.color.copy(sky);
   sun.intensity = 2.0 - night * 1.5; hemi.intensity = 1.1 - night * .5; sun.color.set(0xfff2d6).lerp(new THREE.Color(0xff9a5c), night);
-  sun.position.set(player.x + 14 - t * 30, 26 - night * 10, player.z + 16); sun.target.position.set(player.x, 0, player.z); lamp.intensity = lamp2.intensity = night * 60;
+  sun.position.set(player.x + 14 - t * 30, 26 - night * 10, player.z + (surf ? -20 : 16)); sun.target.position.set(player.x, 0, player.z); lamp.intensity = lamp2.intensity = night * 60;
   if (isParty && eventOn) { lamp.color.setHSL(T * .4 % 1, 1, .6); lamp2.color.setHSL((T * .4 + .5) % 1, 1, .6); lamp.intensity = lamp2.intensity = 55; } else { lamp.color.set(0xffc36b); lamp2.color.set(0xffc36b); }
 }
 function updateUI() {
@@ -1228,17 +1352,17 @@ function frame(now) {
 function tick(dt) {
   T += dt;
   if (state === 'play') {
-    if (driving) updateCar(dt); else updatePlayer(dt);
-    updateTown(dt); updateSim(dt); updateJob(dt);
+    if (surf) updateSurf(dt); else if (driving) updateCar(dt); else updatePlayer(dt);
+    updateWaves(dt); if (!freeSurf) { updateTown(dt); if (state === 'play') updateSim(dt); if (state === 'play') updateJob(dt); }
     current = null; let best = 1e9;
     for (const o of interact) { if (o.floor !== player.floor || (driving && !o.drive)) continue; const d = Math.hypot(o.pos.x - player.x, o.pos.z - player.z);
       if (d < o.r + (driving ? 2.4 : 0) && d - (o.pri || 0) < best && o.label()) { best = d - (o.pri || 0); current = o; } }
-    const pr = $('prompt'); if (current && state === 'play') { pr.style.display = 'block'; pr.innerHTML = `<kbd>${TOUCH ? 'TAP' : 'E'}</kbd>${current.label()}`; } else pr.style.display = 'none';
+    const pr = $('prompt'); if (current && state === 'play' && !surf) { pr.style.display = 'block'; pr.innerHTML = `<kbd>${TOUCH ? 'TAP' : 'E'}</kbd>${current.label()}`; } else pr.style.display = 'none';
     uiTimer -= dt; if (uiTimer <= 0) { uiTimer = .2; updateUI(); }
   } else if (state === 'menu') { player.x = -3 + Math.sin(T * .2) * 6; player.z = 12; }
-  updateView(dt); updateMusic();
+  updateView(dt); updateMusic(); updateSurfSound(); surfHud();
 }
 requestAnimationFrame(frame);
 
 // tiny debug hook for testing
-window.__dt = { player, tick, colliders, joy, traffic, setHot(h, c) { hot = h; cold = c; }, get state() { return state; }, skip: s => { clock += s; }, ARTISTS, inv, get vibes() { return vibes; }, set vibes(v) { vibes = v; }, get troubles() { return troubles; }, spawnTrouble, brandon, stock, get overhead() { return overhead; }, waves, regulars, set day(d) { day = d; }, startDay, get riding() { return riding; }, vehicles, enterCar, exitCar, get driving() { return driving; }, JOBS, startJob, get job() { return job; }, jobTarget: () => jobTarget(), paintings, makeArt, hangArt, spawnCollector, get collector() { return collector; }, gallery, get heat() { return heat; }, set heat(v) { heat = v; }, linda, keys, renderer, givers };
+window.__dt = { player, tick, colliders, joy, traffic, setHot(h, c) { hot = h; cold = c; }, get state() { return state; }, skip: s => { clock += s; }, ARTISTS, inv, get vibes() { return vibes; }, set vibes(v) { vibes = v; }, get troubles() { return troubles; }, spawnTrouble, brandon, stock, get overhead() { return overhead; }, waves, regulars, set day(d) { day = d; }, startDay, get surf() { return surf; }, startRide, surfTrick, clearSurf, vehicles, enterCar, exitCar, get driving() { return driving; }, JOBS, startJob, get job() { return job; }, jobTarget: () => jobTarget(), paintings, makeArt, hangArt, spawnCollector, get collector() { return collector; }, gallery, get heat() { return heat; }, set heat(v) { heat = v; }, linda, keys, renderer, givers };
