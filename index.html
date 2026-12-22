@@ -67,6 +67,24 @@
   .surfing #actbtn { font-size:15px; }
   .surfing #surfhud { top:calc(14px + env(safe-area-inset-top)) !important; }
   @media (max-height:500px) { #sscore { font-size:32px; } #scombo { font-size:16px; min-height:18px; } #smsg { font-size:20px; min-height:26px; } #stip { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:26%; right:26%; } }
+  #mutebtn { float:right; pointer-events:auto; border:0; box-shadow:none; background:none; padding:0 0 0 8px; font-size:16px; }
+  .hbar { height:10px; border:2px solid var(--ink); border-radius:6px; background:#fff; overflow:hidden; margin:3px 0; } .hbar div { height:100%; background:linear-gradient(90deg,#ff7a59,#ff5fa2,#9b72cf); transition:width .3s; }
+  .over { position:fixed; inset:0; z-index:12; display:none; align-items:center; justify-content:center; padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); }
+  .over .card { padding:14px 16px; max-height:100%; overflow:auto; touch-action:pan-y; } .over h3 { margin:0; }
+  #beat, #cardview, #ending { background:rgba(43,38,34,.55); } #beat .card { width:min(760px,100%); }
+  .btop { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; } .btop button, .bbot button { padding:7px 11px; font-size:14px; } #bname { flex:1 1 200px; text-align:left; font-size:16px; } .btop label { font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px; } #bbpm { width:100px; accent-color:var(--rust); }
+  .brow { display:grid; grid-template-columns:92px repeat(16,1fr); gap:3px; margin-bottom:3px; align-items:center; } .brow span { font-size:13px; font-weight:700; white-space:nowrap; } .brow em { grid-column:2 / -1; font-size:12px; opacity:.6; } .brow.locked { opacity:.75; }
+  .cell { height:30px; padding:0; min-width:0; border-radius:6px; border-width:1.5px; box-shadow:none; background:#fffdf6; } .cell.q { background:#eadfc6; } .cell.on { background:var(--rust); } .cell.now { outline:2px solid var(--gold); } .cell.on.now { background:var(--gold); }
+  .bbot { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; position:sticky; bottom:-14px; padding:8px 0; background:#f6efe1; } #bsave { background:var(--gold); } #bpage { display:none; }
+  @media (max-width:620px) { .brow { grid-template-columns:86px repeat(8,1fr); } .cell { height:33px; } .cell.late, #beat.second .cell { display:none; } #beat.second .cell.late { display:block; } #bpage { display:block; } }
+  #rhythm { background:#0e0c18f0; flex-direction:column; gap:8px; color:#fffdf6; } #rcanvas { height:min(74dvh,640px); max-width:96vw; aspect-ratio:420/560; object-fit:contain; border-radius:12px; touch-action:none; } #rhythm b { font-size:16px; text-align:center; } #rquit { padding:5px 12px; font-size:13px; }
+  #timing { align-items:flex-end; } #timing .card { width:min(520px,96vw); text-align:center; margin-bottom:12px; } #tbar { position:relative; height:34px; border:2px solid var(--ink); border-radius:10px; background:#fff; margin:10px 0; overflow:hidden; } #tzone { position:absolute; top:0; bottom:0; width:18%; background:var(--sage); } #tmark { position:absolute; top:0; bottom:0; width:6px; margin-left:-3px; background:var(--rust); } #tbtn { width:100%; font-size:22px; padding:14px; background:var(--gold); touch-action:none; }
+  #film { background:#000; flex-direction:column; color:#fffdf6; text-align:center; overflow:hidden; } #filmbox { width:min(92vw,62dvh); aspect-ratio:1; overflow:hidden; } #filmbox:has(img[style*="none"]) { display:none; } #filmimg { width:100%; height:100%; object-fit:cover; } #filmimg.pan { animation:pan 5s linear both; } #filmimg.zoom { animation:zoom 5s linear both; } @keyframes pan { from { transform:scale(1.25) translateX(-7%); } to { transform:scale(1.25) translateX(7%); } } @keyframes zoom { to { transform:scale(1.3); } }
+  #filmh { font-size:30px; } #films { font-size:19px; margin-top:12px; white-space:pre-line; line-height:1.5; }
+  #cardview .card, #ending .card { width:min(520px,100%); text-align:center; } #cardimg { width:auto; max-width:100%; max-height:58dvh; border-radius:8px; border:2px solid var(--ink); } .rowb { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:10px; } #cardnote { font-size:13px; margin-top:8px; min-height:18px; word-break:break-all; }
+  #endh { font-size:clamp(30px,7vw,46px); margin:0; line-height:1.05; } #endp { font-size:16px; line-height:1.5; } #endl { font-size:13px; opacity:.8; } #endpics { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; } #endpics img { width:100%; border:2px solid var(--ink); border-radius:8px; }
+  .mini #toasts, .mini #tasks, .mini #map, .mini #job, .mini #inv, .mini #splash { visibility:hidden; }
+  .cine #top, .cine #tasks, .cine #map, .cine #inv, .cine #prompt, .cine #touch { display:none !important; }
   #touch { display:none; }
   /* ---- phones and tablets ---- */
   body.touch #touch { display:block; }
@@ -107,7 +125,7 @@
 <body>
 <div id="hud">
   <div id="top">
-    <div id="clock" class="card"><b id="time">9:00 AM</b><small id="dayline">Day 1</small></div>
+    <div id="clock" class="card"><button id="mutebtn" aria-label="Sound on or off">🔊</button><b id="time">9:00 AM</b><small id="dayline">Day 1</small></div>
     <div id="vibes" class="card"><span>✨ House Vibes</span><div class="bar"><div class="fill" id="vibefill"></div></div><div id="heat"></div></div>
     <div id="cash" class="card"><b id="money">$0</b><small id="goal">of $350 bills</small></div>
   </div>
@@ -123,6 +141,16 @@
 </div>
 <div id="dialog" class="card"><h3 id="dname"></h3><p id="dtext"></p><div id="choices"></div></div>
 
+<div id="beat" class="over"><div class="card">
+  <div class="btop"><button id="bname" title="Tap for a new name"></button><button id="bmood"></button><label><input id="bbpm" type="range" min="76" max="148" aria-label="Tempo"><span id="bbpmv"></span></label><button id="bpage">Second half ▶</button></div>
+  <div id="brows"></div>
+  <div class="bbot"><button id="bsave">Save it 💾</button><button id="brand">Surprise me 🎲</button><button id="blive">Play it live 🎛️</button><button id="bclear">Clear</button><button id="bclose">Leave</button></div>
+</div></div>
+<div id="rhythm" class="over"><b id="rtitle"></b><canvas id="rcanvas"></canvas><button id="rquit">End the set</button></div>
+<div id="timing" class="over"><div class="card"><h3 id="ttitle"></h3><div id="tbar"><div id="tzone"></div><div id="tmark"></div></div><button id="tbtn">NOW!</button><small id="tcount"></small></div></div>
+<div id="film" class="over"><div id="filmbox"><img id="filmimg" alt=""></div><div id="filmh"></div><div id="films" class="serif"></div></div>
+<div id="cardview" class="over"><div class="card"><img id="cardimg" alt="Your score card"><div class="rowb"><button id="cardshare">Share the picture 📸</button><button id="cardcopy">Copy challenge link 🔗</button><button id="cardclose">Done</button></div><div id="cardnote"></div></div></div>
+<div id="ending" class="over"><div class="card"><h2 class="serif" id="endh"></h2><p id="endp"></p><div id="endpics"></div><p id="endl"></p><div class="rowb"><button id="endshare">Share the night 📸</button><button id="endgo">Stay up a little longer</button></div></div></div>
 <div id="menu" class="screen"><div class="card">
   <h1 class="serif">Dear Tomorrow,</h1>
   <h2>The House Manager Game</h2>
@@ -133,9 +161,12 @@
     <li><b>Drive.</b> The Land Rover, Tacoma and F-250 are out front. Keys are in all of them. It's that kind of house.</li>
     <li><b>Take jobs.</b> Green 📱 markers around town. Watch out for Linda from Parking Enforcement.</li>
     <li><b>Surf.</b> Get barreled, launch airs, shoot the pier, dodge Kevin.</li>
-    <li><b>Eat tikka, prep the Big Party,</b> and don't let the vibes hit zero.</li>
+    <li><b>Make a beat with Brandon</b> out of sounds you record around town. It becomes the soundtrack.</li>
+    <li><b>Help your friends.</b> Look for ❗. Sarah in the garden always knows what you forgot. Will is in the corner.</li>
+    <li><b>Stay up late.</b> The house closes at 9 PM, but the night is yours.</li>
+    <li><b>Throw the Big Party</b> on day 4, and don't let the vibes hit zero.</li>
   </ul>
-  <p class="keys" style="text-align:center"><b>WASD / arrows</b> move and drive · <b>E</b> interact · <b>F</b> get in/out · <b>Space</b> drift · <b>H</b> honk · <b>Q</b> drink a coffee</p>
+  <p class="keys" style="text-align:center"><b>WASD / arrows</b> move and drive · <b>E</b> interact · <b>F</b> get in/out · <b>Space</b> drift · <b>H</b> honk · <b>Q</b> drink a coffee · <b>M</b> mute</p>
   <p class="touchonly" style="text-align:center">Left thumb moves and steers. Tap the prompt or <b>USE</b> to interact. Tap a coffee you're carrying to drink it.</p>
   <button class="big" id="contbtn" style="display:none"></button>
   <button class="big" id="startbtn">Open the house</button>
@@ -146,6 +177,6 @@
   <h1 class="serif" id="sumtitle"></h1><h2 id="sumsub"></h2><div id="sumbody"></div>
   <button class="big" id="nextbtn"></button>
 </div></div>
-<script type="module" src="game.js?v=5"></script>
+<script type="module" src="game.js?v=6"></script>
 </body>
 </html>

@@ -14,12 +14,23 @@ python3 -m http.server 8765
 
 Then open http://localhost:8765.
 
+## What's in it
+
+- A clock that runs 9 AM to 6 AM with sunsets, night and weather. The house closes at 9 PM; sleep in the garden hammock to end the day.
+- Sarah in the garden (what you forgot, and an arrow to it) and Will in the corner (art market gossip).
+- Brandon's beat maker: record sounds around town, build a loop, and it becomes the soundtrack and the chart for your live set.
+- Five friend storylines (look for ❗), a house wish list to spend the fund on, and Guigo's film, cut from snapshots of your own game.
+- The Big Party every fourth day, with several endings. Prep sets how good it can get.
+- Share cards and `?beat=SCORE` challenge links for surfing. Everything is saved in the browser only.
+
 ## Controls
 
 - **WASD / arrows**: move and drive (phones get a joystick and buttons)
 - **E**: interact
 - **F**: get in or out of a car; **Space**: drift; **H**: honk; **X**: bail on a job
 - **Surfing**: **W/S** climb and drop, **A/D** speed up or stall for the barrel, **Space** for tricks (at the lip) and spins (in the air). "Just surf" on the start screen skips straight to the ocean.
+- **D F J K** (or arrow keys, or tap the lanes): play a live set
+- **M**: mute
 - **Q**: drink a coffee you're carrying
 - **1–3**: pick a dialogue choice
 
