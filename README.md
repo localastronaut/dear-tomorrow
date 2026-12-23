@@ -44,4 +44,6 @@ Fully static (`index.html` + `game.js`, Three.js from a CDN), so it runs on GitH
 
 ## License
 
-© 2026 Brandon Nelson. All rights reserved.
+[MIT](LICENSE). © 2026 Brandon Nelson. Download it, change it, ship your own version.
+
+That covers the code. The real people and places in the game are not mine to license.
