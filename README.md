@@ -4,13 +4,13 @@ An unofficial fan game set at a community art house in Oceanside, CA. You play R
 
 **[Play it in your browser](https://localastronaut.github.io/dear-tomorrow/)**
 
-<img src="docs/title.png" width="700" alt="Dear Tomorrow title card: you are Ryder, and it is 9 AM at a two-story community art house in Oceanside">
+<img src="docs/demo.gif" width="700" alt="Dear Tomorrow being played: walking around the house and yard on day one">
 
 Not affiliated with Dear Tomorrow or Un Mar de Colores. A few friends of the house appear as themselves (Ryder, Mario, Guigo, Brandon, Charlie and Truffles); everything they say is made up, and the other artists and visitors are fictional.
 
 The neighborhood layout follows OpenStreetMap data for the blocks around the house (S Tremont St, the Transit Center, Coast Hwy, the tracks, the beach), with distances compressed. Map data © OpenStreetMap contributors. Some shops are real; the sillier ones are invented.
 
-## Play locally
+## Run it
 
 ```bash
 python3 -m http.server 8765
@@ -41,3 +41,7 @@ Then open http://localhost:8765.
 ## Hosting
 
 Fully static (`index.html` + `game.js`, Three.js from a CDN), so it runs on GitHub Pages as-is: Settings → Pages → deploy from the `main` branch root.
+
+## License
+
+© 2026 Brandon Nelson. All rights reserved.
