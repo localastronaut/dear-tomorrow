@@ -2,6 +2,10 @@
 
 An unofficial fan game set at a community art house in Oceanside, CA. You play Ryder: keep eight artists supplied, collect studio money, prep the evening event, and gently remove seagulls.
 
+**[Play it in your browser](https://localastronaut.github.io/dear-tomorrow/)**
+
+<img src="docs/title.png" width="700" alt="Dear Tomorrow title card: you are Ryder, and it is 9 AM at a two-story community art house in Oceanside">
+
 Not affiliated with Dear Tomorrow or Un Mar de Colores. A few friends of the house appear as themselves (Ryder, Mario, Guigo, Brandon, Charlie and Truffles); everything they say is made up, and the other artists and visitors are fictional.
 
 The neighborhood layout follows OpenStreetMap data for the blocks around the house (S Tremont St, the Transit Center, Coast Hwy, the tracks, the beach), with distances compressed. Map data © OpenStreetMap contributors. Some shops are real; the sillier ones are invented.
